@@ -1,0 +1,147 @@
+# 🏥 HMC Backend (Health Medical Connect)
+
+HMC Backend is the robust, secure, and scalable RESTful API powering the **Health Medical Connect** hospital management and patient triage system. Built with **Spring Boot 3** and **Java 21**, it handles authentication, user management, and core business logic.
+
+---
+
+## 🚀 Tech Stack & Prerequisites
+
+Before you begin, ensure you have the following installed on your machine:
+- **Java Development Kit (JDK):** Version `21`
+- **Build Tool:** Maven (`v3.8+`)
+- **Database:** PostgreSQL (`v15+`)
+- **Framework:** Spring Boot 3.x
+- **Security:** Spring Security & JWT (JSON Web Tokens)
+- **ORM:** Hibernate / Spring Data JPA
+
+---
+
+## 🛠️ Getting Started & Installation
+
+To run this project locally, follow these steps:
+
+### 1. Clone the repository
+
+```bash
+git clone [https://github.com/your-username/hmc-backend.git](https://github.com/your-username/hmc-backend.git)
+cd hmc-backend
+
+```
+
+### 2. Database Setup
+
+Ensure you have PostgreSQL running. Create a new database named `hmc_db`:
+
+```sql
+CREATE DATABASE hmc_db;
+
+```
+
+### 3. Configure Environment Variables (Security)
+
+To keep our credentials secure, we use environment variables. You need to configure them in your local IDE (IntelliJ/Eclipse) or export them in your terminal before running the app.
+
+The `src/main/resources/application.yaml` expects the following variables:
+
+* `DB_USERNAME` (default: postgres)
+* `DB_PASSWORD` (your postgres password)
+* `MAIL_USERNAME` (your SMTP email address)
+* `MAIL_PASSWORD` (your SMTP App Password)
+
+*Note: Never hardcode passwords or sensitive tokens into the codebase!*
+
+### 4. Build and Run the Application
+
+Using Maven wrapper:
+
+```bash
+./mvnw clean install -DskipTests
+./mvnw spring-boot:run
+
+```
+
+The server will start on `http://localhost:8080`.
+
+---
+
+## 🏛️ Project Architecture & Folder Structure
+
+We follow a **Modular / Feature-Based Architecture** (Domain-Driven Design approach) to keep the codebase scalable and maintainable.
+
+```text
+src/main/java/ma/ensi/hmc/
+├── core/                   # 🛡️ Global configurations and core functionalities
+│   ├── config/             # Spring Security and App configurations (SecurityConfig)
+│   ├── exception/          # Global Exception Handlers (@ControllerAdvice)
+│   └── security/           # JWT Services, Filters, and Authentication Logic
+│
+├── modules/                # 🧩 Feature modules containing business logic
+│   ├── auth/               # Authentication & Authorization Module
+│   │   ├── controller/     # Auth REST Endpoints (AuthController)
+│   │   ├── dto/            # Data Transfer Objects (LoginRequest, AuthResponse, etc.)
+│   │   └── service/        # Auth Business Logic & Password Reset Emails (AuthService)
+│   │
+│   └── users/              # User Management Module (Patients, Doctors, Admins)
+│       ├── model/          # JPA Entities (User, Patient, Doctor, Enums)
+│       └── repository/     # Spring Data JPA Repositories
+│
+└── resources/
+    └── application.yaml    # Application configuration file
+
+```
+
+---
+
+## 👥 Git Workflow & Conventional Commits
+
+We follow a strict **GitHub Flow** with feature branches and pull requests. Each task or feature is developed in its own isolated branch and merged into the **`staging`** branch first.
+
+### Step-by-Step Task Development Workflow:
+
+1. **Create a feature branch from `staging`:**
+
+```bash
+git checkout staging
+git pull origin staging
+git checkout -b feature/your-feature-name
+
+```
+
+2. **Commit your changes logically (Atomic Commits) using Conventional Commits:**
+
+```bash
+git add src/main/java/ma/ensi/hmc/modules/users/
+git commit -m "feat(users): implement patient and doctor JPA entities"
+
+```
+
+3. **Push your branch to GitHub:**
+
+```bash
+git push -u origin feature/your-feature-name
+
+```
+
+4. **Open a Pull Request (PR):**
+
+* Go to GitHub and open a Pull Request targeting the **`staging`** branch.
+* Review changes, test integration with the frontend, and merge once approved.
+
+### Commit Message Format
+
+```text
+<type>(<scope>): <short description>
+
+```
+
+### Allowed Types:
+
+* `feat`: A new feature (e.g., `feat(auth): add JWT generation logic`)
+* `fix`: A bug fix (e.g., `fix(core): resolve CORS issue on login endpoint`)
+* `chore`: Maintenance, config changes, or dependencies (e.g., `chore(core): add spring-boot-starter-mail dependency`)
+* `refactor`: Code change that neither fixes a bug nor adds a feature
+* `style`: Changes that do not affect the meaning of the code (formatting, white-space, etc.)
+
+---
+
+© 2026 Health Medical Connect - University Hospital. All rights reserved.
