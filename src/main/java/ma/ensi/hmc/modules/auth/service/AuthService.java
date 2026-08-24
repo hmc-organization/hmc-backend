@@ -11,6 +11,7 @@ import ma.ensi.hmc.modules.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import ma.ensi.hmc.modules.auth.dto.AuthResponse;
@@ -66,10 +67,10 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Invalid email or password!"));
+                .orElseThrow(() -> new BadCredentialsException("Email ou mot de passe incorrect."));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new RuntimeException("Invalid email or password!");
+            throw new BadCredentialsException("Email ou mot de passe incorrect.");
         }
 
         String jwtToken = jwtService.generateToken(user);
@@ -132,10 +133,8 @@ public class AuthService {
                 + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #f8fafc; padding: 40px 20px;\">"
                 + "<tr><td align=\"center\">"
 
-                // Main Card
                 + "<table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05);\">"
 
-                // Header with Logo
                 + "<tr><td style=\"padding: 40px 20px; text-align: center; background-color: #0ea5e9;\">"
                 + "<div style=\"display: inline-block; background-color: #ffffff; padding: 10px; border-radius: 20px; margin-bottom: 16px; line-height: 0;\">"
                 + "<img src=\"" + logoUrl + "\" alt=\"HMC Logo\" width=\"50\" height=\"50\" style=\"display: block; border-radius: 10px; border: 0;\" />"
@@ -143,12 +142,10 @@ public class AuthService {
                 + "<h1 style=\"color: #ffffff; margin: 0; font-size: 26px; letter-spacing: -0.5px;\">Password Reset Request</h1>"
                 + "</td></tr>"
 
-                // Body Content
                 + "<tr><td style=\"padding: 40px; color: #334155; font-size: 16px; line-height: 1.6; text-align: left;\">"
                 + "<p style=\"margin-top: 0;\">Hello <strong>" + firstName + "</strong>,</p>"
                 + "<p>We received a request to reset your password for your <strong>Health Medical Connect</strong> account. If you didn't make this request, you can safely ignore this email.</p>"
 
-                // The Button
                 + "<p style=\"text-align: center; margin: 35px 0;\">"
                 + "<a href=\"" + resetLink + "\" style=\"background-color: #0ea5e9; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: bold; display: inline-block; box-shadow: 0 2px 4px rgba(14, 165, 233, 0.3);\">Reset My Password</a>"
                 + "</p>"
@@ -157,7 +154,6 @@ public class AuthService {
                 + "<p style=\"margin-top: 30px; margin-bottom: 0;\">Best regards,<br><strong style=\"color: #0ea5e9;\">Health Medical Connect Team</strong></p>"
                 + "</td></tr>"
 
-                // Footer
                 + "<tr><td style=\"padding: 24px; background-color: #f1f5f9; text-align: center; color: #94a3b8; font-size: 13px;\">"
                 + "&copy; 2026 Health Medical Connect - University Hospital.<br>All rights reserved."
                 + "</td></tr>"

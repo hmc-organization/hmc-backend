@@ -13,6 +13,6 @@ import java.time.LocalDateTime;
 public class ErrorResponse {
     private int status;
     private String title;
-    private String message; // Hia lli smitiha content
+    private String message;
     private LocalDateTime timestamp;
 }

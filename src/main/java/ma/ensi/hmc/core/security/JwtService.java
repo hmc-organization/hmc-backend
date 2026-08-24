@@ -13,8 +13,6 @@ import java.util.Map;
 
 @Service
 public class JwtService {
-
-    // Secret Key (Khassha t-koun twila w complexe)
     private static final String SECRET_KEY = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";
 
     public String generateToken(User user) {
@@ -30,15 +28,15 @@ public class JwtService {
         extraClaims.put("role", user.getRole().name());
 
         return Jwts.builder()
-                .claims(extraClaims) // T-bedlat mn setClaims l claims
-                .subject(user.getEmail()) // T-bedlat mn setSubject l subject
+                .claims(extraClaims)
+                .subject(user.getEmail())
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 Sa3a
-                .signWith(getSignInKey()) // Ma bqach k-y-7taj SignatureAlgorithm.HS256 7it k-y-3rfha oṭomatiqiyan
+                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24))
+                .signWith(getSignInKey())
                 .compact();
     }
 
-    private SecretKey getSignInKey() { // T-bedlat mn Key l SecretKey
+    private SecretKey getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
         return Keys.hmacShaKeyFor(keyBytes);
     }

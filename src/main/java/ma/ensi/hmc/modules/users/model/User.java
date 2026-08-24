@@ -24,7 +24,7 @@ public class User {
     private String email;
 
     @Column(unique = true)
-    private String phone; // 🔥 ZEDNA L-PHONE HNA
+    private String phone;
 
     @Column(nullable = false)
     private String password;
