@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
@@ -36,30 +37,18 @@ public class UserController {
                 .totalPages(usersPage.getTotalPages())
                 .build();
 
-        ApiResponse<PaginatedResponse<UserDTO>> response = ApiResponse.<PaginatedResponse<UserDTO>>builder()
+        return ResponseEntity.ok(ApiResponse.<PaginatedResponse<UserDTO>>builder()
                 .status(200)
                 .title("Success")
                 .message("Users fetched successfully")
                 .data(paginatedData)
                 .timestamp(LocalDateTime.now())
-                .build();
-
-        return ResponseEntity.ok(response);
+                .build());
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<UserDTO>> createUser(@RequestBody java.util.Map<String, String> request) {
-        UserDTO dto = UserDTO.builder()
-                .firstName(request.get("firstName"))
-                .lastName(request.get("lastName"))
-                .email(request.get("email"))
-                .phone(request.get("phone"))
-                .role(request.get("role"))
-                .specialty(request.get("specialty"))
-                .status(request.get("status"))
-                .build();
-
-        UserDTO created = userService.createUser(dto, request.get("password"));
+    public ResponseEntity<ApiResponse<UserDTO>> createUser(@RequestBody UserDTO requestDto) {
+        UserDTO created = userService.createUser(requestDto, requestDto.getPassword());
 
         return ResponseEntity.ok(ApiResponse.<UserDTO>builder()
                 .status(201)
@@ -94,7 +83,7 @@ public class UserController {
     }
 
     @PostMapping("/{id}/reset-password")
-    public ResponseEntity<ApiResponse<String>> resetPassword(@PathVariable Long id, @RequestBody java.util.Map<String, String> request) {
+    public ResponseEntity<ApiResponse<String>> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> request) {
         userService.resetPassword(id, request.get("newPassword"));
         return ResponseEntity.ok(ApiResponse.<String>builder()
                 .status(200)

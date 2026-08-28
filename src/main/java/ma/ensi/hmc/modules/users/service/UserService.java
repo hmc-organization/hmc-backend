@@ -2,10 +2,7 @@ package ma.ensi.hmc.modules.users.service;
 
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
-import ma.ensi.hmc.modules.users.model.Doctor;
-import ma.ensi.hmc.modules.users.model.Role;
-import ma.ensi.hmc.modules.users.model.Status;
-import ma.ensi.hmc.modules.users.model.User;
+import ma.ensi.hmc.modules.users.model.*;
 import ma.ensi.hmc.modules.users.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -54,8 +51,15 @@ public class UserService {
         if (role == Role.DOCTOR) {
             Doctor doctor = new Doctor();
             doctor.setSpecialty(dto.getSpecialty());
-            doctor.setLicenseNumber("DOC-" + System.currentTimeMillis());
+            doctor.setLicenseNumber(dto.getLicenseNumber() != null ? dto.getLicenseNumber() : "DOC-" + System.currentTimeMillis());
             user = doctor;
+        } else if (role == Role.PATIENT) {
+            Patient patient = new Patient();
+            patient.setCin(dto.getCin());
+            patient.setDateOfBirth(dto.getDateOfBirth());
+            patient.setGender(Gender.valueOf(dto.getGender().toUpperCase()));
+            patient.setAddress(dto.getAddress());
+            user = patient;
         } else {
             user = new User();
         }
@@ -65,9 +69,7 @@ public class UserService {
         user.setEmail(dto.getEmail());
         user.setPhone(dto.getPhone());
         user.setRole(role);
-
         user.setStatus(Status.valueOf(dto.getStatus().toUpperCase()));
-
         user.setPassword(passwordEncoder.encode(rawPassword));
 
         return mapToDTO(userRepository.save(user));
@@ -93,15 +95,27 @@ public class UserService {
             if (user instanceof Doctor && newRole != Role.DOCTOR) {
                 throw new RuntimeException("Architectural Violation: Cannot change a DOCTOR to a different role.");
             }
+            if (user instanceof Patient && newRole != Role.PATIENT) {
+                throw new RuntimeException("Architectural Violation: Cannot change a PATIENT to a different role.");
+            }
             if (!(user instanceof Doctor) && newRole == Role.DOCTOR) {
-                throw new RuntimeException("Architectural Violation: Cannot change a standard user to a DOCTOR. Create a new account instead.");
+                throw new RuntimeException("Architectural Violation: Cannot change a standard user to a DOCTOR.");
+            }
+            if (!(user instanceof Patient) && newRole == Role.PATIENT) {
+                throw new RuntimeException("Architectural Violation: Cannot change a standard user to a PATIENT.");
             }
 
             user.setRole(newRole);
         }
 
-        if (user instanceof Doctor doctor && dto.getSpecialty() != null) {
-            doctor.setSpecialty(dto.getSpecialty());
+        if (user instanceof Doctor doctor) {
+            if (dto.getSpecialty() != null) doctor.setSpecialty(dto.getSpecialty());
+            if (dto.getLicenseNumber() != null) doctor.setLicenseNumber(dto.getLicenseNumber());
+        } else if (user instanceof Patient patient) {
+            if (dto.getCin() != null) patient.setCin(dto.getCin());
+            if (dto.getDateOfBirth() != null) patient.setDateOfBirth(dto.getDateOfBirth());
+            if (dto.getGender() != null) patient.setGender(Gender.valueOf(dto.getGender().toUpperCase()));
+            if (dto.getAddress() != null) patient.setAddress(dto.getAddress());
         }
 
         return mapToDTO(userRepository.save(user));
@@ -124,13 +138,7 @@ public class UserService {
     }
 
     private UserDTO mapToDTO(User user) {
-        String specialty = "—";
-
-        if (user instanceof Doctor doctor) {
-            specialty = doctor.getSpecialty();
-        }
-
-        return UserDTO.builder()
+        UserDTO.UserDTOBuilder builder = UserDTO.builder()
                 .id(user.getId())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
@@ -138,8 +146,20 @@ public class UserService {
                 .phone(user.getPhone())
                 .role(user.getRole().toString())
                 .status(user.getStatus().toString())
-                .specialty(specialty)
-                .lastAccess("Just now")
-                .build();
+                .lastAccess("Just now");
+
+        if (user instanceof Doctor doctor) {
+            builder.specialty(doctor.getSpecialty());
+            builder.licenseNumber(doctor.getLicenseNumber());
+        } else if (user instanceof Patient patient) {
+            builder.cin(patient.getCin());
+            builder.dateOfBirth(patient.getDateOfBirth());
+            builder.gender(patient.getGender() != null ? patient.getGender().toString() : null);
+            builder.address(patient.getAddress());
+        } else {
+            builder.specialty("—");
+        }
+
+        return builder.build();
     }
 }
