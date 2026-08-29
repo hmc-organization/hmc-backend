@@ -3,9 +3,9 @@ spring:
     name: hmc-backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/hmc_db
-    username: postgres
-    password: root123456
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/hmc_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:your_db_password_here}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -20,8 +20,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: 'marouankhabali36@gmail.com'
-    password: 'zfad brth pakb kxwf'
+    username: ${MAIL_USERNAME:your_email@gmail.com}
+    password: ${MAIL_PASSWORD:your_app_password_here}
     properties:
       mail:
         smtp:

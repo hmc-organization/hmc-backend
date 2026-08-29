@@ -23,7 +23,7 @@ To run this project locally, follow these steps:
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/your-username/hmc-backend.git](https://github.com/your-username/hmc-backend.git)
+git clone [https://github.com/{organization/username}/hmc-backend.git](https://github.com/{organization/username}/hmc-backend.git)
 cd hmc-backend
 
 ```
@@ -41,14 +41,20 @@ CREATE DATABASE hmc_db;
 
 To keep our credentials secure, we use environment variables. You need to configure them in your local IDE (IntelliJ/Eclipse) or export them in your terminal before running the app.
 
-The `src/main/resources/application.yaml` expects the following variables:
+The `src/main/resources/application.yaml` expects the following variables. **Never hardcode your credentials in the codebase!**
 
-* `DB_USERNAME` (default: postgres)
-* `DB_PASSWORD` (your postgres password)
-* `MAIL_USERNAME` (your SMTP email address)
-* `MAIL_PASSWORD` (your SMTP App Password)
+| Environment Variable | Description | Example / Default Value |
+| --- | --- | --- |
+| `SPRING_DATASOURCE_URL` | The PostgreSQL database connection URL | `jdbc:postgresql://localhost:5432/hmc_db` |
+| `SPRING_DATASOURCE_USERNAME` | PostgreSQL database user | `postgres` |
+| `SPRING_DATASOURCE_PASSWORD` | PostgreSQL database password | `root123456` |
+| `MAIL_USERNAME` | Your Gmail address used for sending emails | `example@gmail.com` |
+| `MAIL_PASSWORD` | Your Google App Password (16 characters) | `abcd efgh ijkl mnop` |
 
-*Note: Never hardcode passwords or sensitive tokens into the codebase!*
+**How to set them locally:**
+
+* **If using IntelliJ IDEA / Eclipse:** Add them to your Run/Debug Configuration under "Environment variables" (e.g., `MAIL_USERNAME=myemail@gmail.com;MAIL_PASSWORD=mysecretapppassword`).
+* **If using Docker Compose:** Create a `.env` file in the same directory as your `docker-compose.yml` and add the variables there.
 
 ### 4. Build and Run the Application
 
@@ -144,4 +150,4 @@ git push -u origin feature/your-feature-name
 
 ---
 
-© 2026 Health Medical Connect - University Hospital. All rights reserved.
+© 2026 Health Medical Connect - VisionX. All rights reserved.
