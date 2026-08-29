@@ -1,6 +1,6 @@
 package ma.ensi.hmc.core.exception;
 
-import ma.ensi.hmc.core.dto.ApiResponse;
+import ma.ensi.hmc.modules.auth.dto.ApiResponse;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

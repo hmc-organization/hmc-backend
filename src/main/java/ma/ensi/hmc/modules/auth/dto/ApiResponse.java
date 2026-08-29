@@ -1,4 +1,4 @@
-package ma.ensi.hmc.core.dto;
+package ma.ensi.hmc.modules.auth.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
