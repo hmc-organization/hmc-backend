@@ -30,7 +30,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/marouankh1/hmc-backend:staging
+          tags: ghcr.io/hmc-organization/hmc-backend:staging
 
       - name: Slack Notification
         uses: 8398a7/action-slack@v3
