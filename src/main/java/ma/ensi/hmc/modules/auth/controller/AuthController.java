@@ -1,6 +1,6 @@
 package ma.ensi.hmc.modules.auth.controller;
 
-import ma.ensi.hmc.core.dto.ApiResponse;
+import ma.ensi.hmc.modules.auth.dto.ApiResponse;
 import ma.ensi.hmc.modules.auth.dto.*;
 import ma.ensi.hmc.modules.auth.service.AuthService;
 import lombok.RequiredArgsConstructor;
