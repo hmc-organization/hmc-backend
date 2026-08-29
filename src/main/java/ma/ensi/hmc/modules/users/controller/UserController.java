@@ -1,7 +1,7 @@
 package ma.ensi.hmc.modules.users.controller;
 
 import lombok.RequiredArgsConstructor;
-import ma.ensi.hmc.core.dto.ApiResponse;
+import ma.ensi.hmc.modules.auth.dto.ApiResponse;
 import ma.ensi.hmc.core.dto.PaginatedResponse;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.service.UserService;
