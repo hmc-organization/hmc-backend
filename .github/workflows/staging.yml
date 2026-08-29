@@ -1,4 +1,4 @@
-name: CI Staging
+name: CI Staging Backend
 
 on:
   push:
@@ -9,14 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Environment
-        uses: actions/setup-java@v4
-        with:
-          java-version: "21"
-          distribution: "temurin"
-      -  run: |
-          chmod +x mvnw
-          ./mvnw clean package -DskipTests
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -30,7 +22,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/hmc-organization/hmc-backend:staging
+          tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
 
       - name: Slack Notification
         uses: 8398a7/action-slack@v3
