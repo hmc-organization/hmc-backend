@@ -1,6 +1,6 @@
 package ma.ensi.hmc.modules.auth.controller;
 
-import ma.ensi.hmc.modules.auth.dto.ApiResponse;
+import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.modules.auth.dto.*;
 import ma.ensi.hmc.modules.auth.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -19,10 +19,10 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<SuccessResponse<AuthResponse>> register(@RequestBody RegisterRequest request) {
         AuthResponse tokenResponse = authService.register(request);
 
-        ApiResponse<AuthResponse> response = ApiResponse.<AuthResponse>builder()
+        SuccessResponse<AuthResponse> response = SuccessResponse.<AuthResponse>builder()
                 .status(HttpStatus.OK.value())
                 .title("Success")
                 .message("User registered successfully")
@@ -34,10 +34,10 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<SuccessResponse<AuthResponse>> login(@RequestBody LoginRequest request) {
         AuthResponse tokenResponse = authService.login(request);
 
-        ApiResponse<AuthResponse> response = ApiResponse.<AuthResponse>builder()
+        SuccessResponse<AuthResponse> response = SuccessResponse.<AuthResponse>builder()
                 .status(HttpStatus.OK.value())
                 .title("Success")
                 .message("Login successful")
@@ -49,10 +49,10 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<ApiResponse<Void>> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+    public ResponseEntity<SuccessResponse<Void>> forgotPassword(@RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request.getEmail());
 
-        ApiResponse<Void> response = ApiResponse.<Void>builder()
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.OK.value())
                 .title("Success")
                 .message("Password reset link sent to your email!")
@@ -63,10 +63,10 @@ public class AuthController {
     }
 
     @PostMapping("/reset-password")
-    public ResponseEntity<ApiResponse<Void>> resetPassword(@RequestBody ResetPasswordRequest request) {
+    public ResponseEntity<SuccessResponse<Void>> resetPassword(@RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request.getToken(), request.getNewPassword());
 
-        ApiResponse<Void> response = ApiResponse.<Void>builder()
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.OK.value())
                 .title("Success")
                 .message("Password has been reset successfully!")
