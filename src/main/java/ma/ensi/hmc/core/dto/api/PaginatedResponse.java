@@ -1,4 +1,4 @@
-package ma.ensi.hmc.core.dto;
+package ma.ensi.hmc.core.dto.api;
 
 import lombok.Builder;
 import lombok.Data;

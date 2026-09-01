@@ -1,6 +1,6 @@
 package ma.ensi.hmc.core.exception;
 
-import ma.ensi.hmc.modules.auth.dto.ApiResponse;
+import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,8 +15,8 @@ import java.time.LocalDateTime;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler({SQLException.class, DataAccessException.class})
-    public ResponseEntity<ApiResponse<Void>> handleDatabaseErrors(Exception ex) {
-        ApiResponse<Void> response = ApiResponse.<Void>builder()
+    public ResponseEntity<SuccessResponse<Void>> handleDatabaseErrors(Exception ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .title("Database Error")
                 .message("Une erreur s'est produite au niveau de la base de données. Veuillez contacter l'administrateur.")
@@ -26,8 +26,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ApiResponse<Void>> handleBadCredentials(BadCredentialsException ex) {
-        ApiResponse<Void> response = ApiResponse.<Void>builder()
+    public ResponseEntity<SuccessResponse<Void>> handleBadCredentials(BadCredentialsException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.UNAUTHORIZED.value())
                 .title("Authentication Failed")
                 .message("Email ou mot de passe incorrect.")
@@ -37,8 +37,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleGenericErrors(Exception ex) {
-        ApiResponse<Void> response = ApiResponse.<Void>builder()
+    public ResponseEntity<SuccessResponse<Void>> handleGenericErrors(Exception ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .title("Server Error")
                 .message("Une erreur inattendue s'est produite.")
