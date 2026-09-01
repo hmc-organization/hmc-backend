@@ -1,4 +1,4 @@
-package ma.ensi.hmc.modules.auth.dto;
+package ma.ensi.hmc.core.dto.api;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -10,9 +10,10 @@ import java.time.LocalDateTime;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ErrorResponse {
+public class SuccessResponse<T> {
     private int status;
     private String title;
     private String message;
+    private T data;
     private LocalDateTime timestamp;
 }

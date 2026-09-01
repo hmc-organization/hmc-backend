@@ -13,6 +13,7 @@ Before you begin, ensure you have the following installed on your machine:
 - **Framework:** Spring Boot 3.x
 - **Security:** Spring Security & JWT (JSON Web Tokens)
 - **ORM:** Hibernate / Spring Data JPA
+- **Database Migration:** Flyway
 
 ---
 
@@ -23,7 +24,7 @@ To run this project locally, follow these steps:
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/{organization/username}/hmc-backend.git](https://github.com/{organization/username}/hmc-backend.git)
+git clone [https://github.com/](https://github.com/){organization/username}/hmc-backend.git
 cd hmc-backend
 
 ```
@@ -77,21 +78,27 @@ We follow a **Modular / Feature-Based Architecture** (Domain-Driven Design appro
 ```text
 src/main/java/ma/ensi/hmc/
 ├── core/                   # 🛡️ Global configurations and core functionalities
-│   ├── config/             # Spring Security and App configurations (SecurityConfig)
-│   ├── exception/          # Global Exception Handlers (@ControllerAdvice)
+│   ├── config/             # Spring Security and App configurations
+│   ├── dto/                # 🆕 Global DTOs and API Responses
+│   │   └── api/            # Universal wrappers (SuccessResponse, ErrorResponse, PaginatedResponse)
+│   ├── exception/          # Global Exception Handlers (GlobalExceptionHandler)
 │   └── security/           # JWT Services, Filters, and Authentication Logic
 │
 ├── modules/                # 🧩 Feature modules containing business logic
 │   ├── auth/               # Authentication & Authorization Module
 │   │   ├── controller/     # Auth REST Endpoints (AuthController)
-│   │   ├── dto/            # Data Transfer Objects (LoginRequest, AuthResponse, etc.)
-│   │   └── service/        # Auth Business Logic & Password Reset Emails (AuthService)
+│   │   ├── dto/            # Auth-specific DTOs (LoginRequest, RegisterRequest, etc.)
+│   │   └── service/        # Auth Business Logic & Password Reset
 │   │
 │   └── users/              # User Management Module (Patients, Doctors, Admins)
+│       ├── controller/     # User REST Endpoints (UserController)
+│       ├── dto/            # User-specific DTOs (UserDTO)
 │       ├── model/          # JPA Entities (User, Patient, Doctor, Enums)
-│       └── repository/     # Spring Data JPA Repositories
+│       ├── repository/     # Spring Data JPA Repositories
+│       └── service/        # User Business Logic
 │
 └── resources/
+    ├── db/migration/       # 🗄️ Flyway database migration scripts (V1__init_schema.sql)
     └── application.yaml    # Application configuration file
 
 ```

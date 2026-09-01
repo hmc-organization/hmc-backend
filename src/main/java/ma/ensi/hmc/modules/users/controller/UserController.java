@@ -1,8 +1,8 @@
 package ma.ensi.hmc.modules.users.controller;
 
 import lombok.RequiredArgsConstructor;
-import ma.ensi.hmc.modules.auth.dto.ApiResponse;
-import ma.ensi.hmc.core.dto.PaginatedResponse;
+import ma.ensi.hmc.core.dto.api.SuccessResponse;
+import ma.ensi.hmc.core.dto.api.PaginatedResponse;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.service.UserService;
 import org.springframework.data.domain.Page;
@@ -21,7 +21,7 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PaginatedResponse<UserDTO>>> getUsers(
+    public ResponseEntity<SuccessResponse<PaginatedResponse<UserDTO>>> getUsers(
             @RequestParam(defaultValue = "") String search,
             @RequestParam(defaultValue = "ALL") String role,
             @RequestParam(defaultValue = "0") int page,
@@ -37,7 +37,7 @@ public class UserController {
                 .totalPages(usersPage.getTotalPages())
                 .build();
 
-        return ResponseEntity.ok(ApiResponse.<PaginatedResponse<UserDTO>>builder()
+        return ResponseEntity.ok(SuccessResponse.<PaginatedResponse<UserDTO>>builder()
                 .status(200)
                 .title("Success")
                 .message("Users fetched successfully")
@@ -47,10 +47,10 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<UserDTO>> createUser(@RequestBody UserDTO requestDto) {
+    public ResponseEntity<SuccessResponse<UserDTO>> createUser(@RequestBody UserDTO requestDto) {
         UserDTO created = userService.createUser(requestDto, requestDto.getPassword());
 
-        return ResponseEntity.ok(ApiResponse.<UserDTO>builder()
+        return ResponseEntity.ok(SuccessResponse.<UserDTO>builder()
                 .status(201)
                 .title("Created")
                 .message("User created successfully")
@@ -60,9 +60,9 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<UserDTO>> updateUser(@PathVariable Long id, @RequestBody UserDTO dto) {
+    public ResponseEntity<SuccessResponse<UserDTO>> updateUser(@PathVariable Long id, @RequestBody UserDTO dto) {
         UserDTO updated = userService.updateUser(id, dto);
-        return ResponseEntity.ok(ApiResponse.<UserDTO>builder()
+        return ResponseEntity.ok(SuccessResponse.<UserDTO>builder()
                 .status(200)
                 .title("Updated")
                 .message("User updated successfully")
@@ -72,9 +72,9 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<SuccessResponse<Void>> deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
-        return ResponseEntity.ok(ApiResponse.<Void>builder()
+        return ResponseEntity.ok(SuccessResponse.<Void>builder()
                 .status(200)
                 .title("Deleted")
                 .message("User deleted successfully")
@@ -83,9 +83,9 @@ public class UserController {
     }
 
     @PostMapping("/{id}/reset-password")
-    public ResponseEntity<ApiResponse<String>> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> request) {
+    public ResponseEntity<SuccessResponse<String>> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> request) {
         userService.resetPassword(id, request.get("newPassword"));
-        return ResponseEntity.ok(ApiResponse.<String>builder()
+        return ResponseEntity.ok(SuccessResponse.<String>builder()
                 .status(200)
                 .title("Success")
                 .message("Password updated successfully")
