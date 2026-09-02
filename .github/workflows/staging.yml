@@ -2,7 +2,13 @@ name: CI Staging Backend
 
 on:
   push:
-    branches: [staging, feature/trivy-security]
+    branches:
+      - '**' # Scan automatique pour TOUTES les branches (features, fixes, etc.)
+  pull_request:
+    branches:
+      - staging # Validation par scan Trivy lors d'une PR vers staging
+  schedule:
+    - cron: '59 22 * * *' # Scan automatique nocturne à 23h59 (heure marocaine / UTC+1)
 
 jobs:
   build-and-push-staging:
@@ -18,27 +24,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GH_PAT }}
 
-      # 1. Build de l'image localement dans le runner GitHub (SANS le pusher pour l'instant)
+      # 1. Build de l'image localement dans le runner pour autoriser le scan Trivy
       - name: Build Staging Image
         uses: docker/build-push-action@v5
         with:
           context: .
-          load: true # Charge l'image dans le daemon Docker local du runner pour permettre le scan
+          load: true
           tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
 
       # 2. Analyse de sécurité avec Trivy
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
+        uses: aquasec/trivy-action@master
         with:
           image-ref: 'ghcr.io/${{ github.repository_owner }}/hmc-backend:staging'
           format: 'table'
-          exit-code: '0' # Mettre à '1' si tu souhaites bloquer le déploiement en cas de faille
+          exit-code: '0'
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
 
-      # 3. Push de l'image vers GHCR uniquement après validation du scan
+      # 3. Push vers GHCR UNIQUEMENT lors d'un Push direct sur la branche staging
       - name: Push Staging Image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
         uses: docker/build-push-action@v5
         with:
           context: .
