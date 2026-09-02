@@ -14,8 +14,7 @@ jobs:
   build-and-push-staging:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -33,7 +32,6 @@ jobs:
           tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
 
       # 2. Analyse de sécurité avec Trivy
-   # 2. Analyse de sécurité avec Trivy
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
         with:
