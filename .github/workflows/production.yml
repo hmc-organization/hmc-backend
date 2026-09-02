@@ -39,10 +39,10 @@ jobs:
         with:
           image-ref: 'ghcr.io/${{ github.repository_owner }}/hmc-backend:staging'
           format: 'table'
-          exit-code: '0'
+          exit-code: '1'
           ignore-unfixed: true
           vuln-type: 'os,library'
-          severity: 'CRITICAL,HIGH'
+          severity: 'CRITICAL'
 
       # 3. Push de l'image de prod vers GHCR uniquement après validation du scan Trivy
       - name: Push Release Image
