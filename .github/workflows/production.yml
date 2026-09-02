@@ -24,6 +24,27 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GH_PAT }}
 
+      # 1. Build de l'image de production localement dans le runner pour le scan
+      - name: Build Production Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          load: true
+          tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:latest
+
+      # 2. Scan de sécurité Trivy de l'image de Prod
+    # 2. Analyse de sécurité avec Trivy
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'ghcr.io/${{ github.repository_owner }}/hmc-backend:staging'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL'
+
+      # 3. Push de l'image de prod vers GHCR uniquement après validation du scan Trivy
       - name: Push Release Image
         uses: docker/build-push-action@v5
         with:
@@ -33,6 +54,7 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/hmc-backend:${{ steps.tag_version.outputs.new_tag }}
             ghcr.io/${{ github.repository_owner }}/hmc-backend:latest
 
+      # 4. Notification Slack
       - name: Slack Notification (Release)
         uses: 8398a7/action-slack@v3
         with:
