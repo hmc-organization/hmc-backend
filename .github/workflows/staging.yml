@@ -8,7 +8,7 @@ on:
     branches:
       - staging # Validation par scan Trivy lors d'une PR vers staging
   schedule:
-    - cron: '59 22 * * *' # Scan automatique nocturne à 23h59 (heure marocaine / UTC+1)
+    - cron: '59 22 * * *' # Scan automatique nocturne ï¿½ 23h59 (heure marocaine / UTC+1)
 
 jobs:
   build-and-push-staging:
@@ -31,7 +31,7 @@ jobs:
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
 
-      # 2. Analyse de sécurité avec Trivy
+      # 2. Analyse de sï¿½curitï¿½ avec Trivy
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
         with:
@@ -51,7 +51,6 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
 
-      # 4. Notification Slack
       - name: Slack Notification
         uses: 8398a7/action-slack@v3
         with:
