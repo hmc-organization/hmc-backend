@@ -1,5 +1,7 @@
 package ma.ensi.hmc.modules.auth.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.modules.auth.dto.*;
 import ma.ensi.hmc.modules.auth.service.AuthService;
@@ -14,10 +16,12 @@ import java.time.LocalDateTime;
 @RequestMapping("/api/auth")
 @CrossOrigin(origins = "http://localhost:4200")
 @RequiredArgsConstructor
+@Tag(name = "Auth", description = "Registration, login and password reset")
 public class AuthController {
 
     private final AuthService authService;
 
+    @Operation(summary = "Register a new user")
     @PostMapping("/register")
     public ResponseEntity<SuccessResponse<AuthResponse>> register(@RequestBody RegisterRequest request) {
         AuthResponse tokenResponse = authService.register(request);
@@ -33,6 +37,7 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Log in and receive a JWT")
     @PostMapping("/login")
     public ResponseEntity<SuccessResponse<AuthResponse>> login(@RequestBody LoginRequest request) {
         AuthResponse tokenResponse = authService.login(request);
@@ -48,6 +53,7 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Request a password reset link by email")
     @PostMapping("/forgot-password")
     public ResponseEntity<SuccessResponse<Void>> forgotPassword(@RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request.getEmail());
@@ -62,6 +68,7 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Reset password using a reset token")
     @PostMapping("/reset-password")
     public ResponseEntity<SuccessResponse<Void>> resetPassword(@RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request.getToken(), request.getNewPassword());

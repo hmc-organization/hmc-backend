@@ -5,7 +5,7 @@
 -- ==============================================================================
 
 -- IMPORTANT:
--- services must exist before doctors and consultation_rooms because they reference it.
+-- departments must exist before doctors and consultation_rooms because they reference it.
 
 -- ==============================================================================
 -- 0. CLEAN UP
@@ -22,7 +22,7 @@ DROP TABLE IF EXISTS appointments CASCADE;
 DROP TABLE IF EXISTS consultation_rooms CASCADE;
 DROP TABLE IF EXISTS doctors CASCADE;
 DROP TABLE IF EXISTS patients CASCADE;
-DROP TABLE IF EXISTS services CASCADE;
+DROP TABLE IF EXISTS departments CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
 -- ==============================================================================
@@ -43,13 +43,13 @@ CREATE TABLE users (
 );
 
 -- ==============================================================================
--- 2. SERVICES
+-- 2. DEPARTMENTS
 -- ==============================================================================
-CREATE TABLE services (
-                          id BIGSERIAL PRIMARY KEY,
-                          name VARCHAR(100) UNIQUE NOT NULL,
-                          description TEXT,
-                          status VARCHAR(50) DEFAULT 'ACTIVE'
+CREATE TABLE departments (
+                              id BIGSERIAL PRIMARY KEY,
+                              name VARCHAR(100) UNIQUE NOT NULL,
+                              description TEXT,
+                              status VARCHAR(50) DEFAULT 'ACTIVE'
 );
 
 -- ==============================================================================
@@ -70,13 +70,13 @@ CREATE TABLE patients (
 -- ==============================================================================
 CREATE TABLE doctors (
                          id BIGINT PRIMARY KEY,
-                         service_id BIGINT,
+                         department_id BIGINT,
                          specialty VARCHAR(100) NOT NULL,
                          license_number VARCHAR(50) UNIQUE NOT NULL,
                          CONSTRAINT fk_doctor_user
                              FOREIGN KEY (id) REFERENCES users(id) ON DELETE CASCADE,
-                         CONSTRAINT fk_doctor_service
-                             FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE SET NULL
+                         CONSTRAINT fk_doctor_department
+                             FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL
 );
 
 -- ==============================================================================
@@ -84,15 +84,15 @@ CREATE TABLE doctors (
 -- ==============================================================================
 CREATE TABLE consultation_rooms (
                                     id BIGSERIAL PRIMARY KEY,
-                                    service_id BIGINT NOT NULL,
+                                    department_id BIGINT NOT NULL,
                                     room_code VARCHAR(20) UNIQUE NOT NULL,
                                     head_doctor_id BIGINT,
                                     bed_capacity INT DEFAULT 0,
                                     floor VARCHAR(50),
                                     status VARCHAR(50) DEFAULT 'ACTIVE',
                                     notes TEXT,
-                                    CONSTRAINT fk_room_service
-                                        FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE,
+                                    CONSTRAINT fk_room_department
+                                        FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE,
                                     CONSTRAINT fk_room_doctor
                                         FOREIGN KEY (head_doctor_id) REFERENCES doctors(id) ON DELETE SET NULL
 );
@@ -278,9 +278,9 @@ VALUES
      'DOCTOR', 'ACTIVE');
 
 -- ==============================================================================
--- 15. SERVICES DATA
+-- 15. DEPARTMENTS DATA
 -- ==============================================================================
-INSERT INTO services (id, name, description, status)
+INSERT INTO departments (id, name, description, status)
 VALUES
     (1, 'Cardiology', 'Heart and cardiovascular diseases', 'ACTIVE'),
     (2, 'Dermatology', 'Skin and dermatological diseases', 'ACTIVE'),
@@ -292,7 +292,7 @@ VALUES
 -- 16. DOCTORS
 -- ==============================================================================
 INSERT INTO doctors
-(id, service_id, specialty, license_number)
+(id, department_id, specialty, license_number)
 VALUES
     (5, 1, 'Cardiology', 'DOC-998877'),
     (10, 1, 'Cardiology', 'DOC-112233'),
@@ -313,7 +313,7 @@ VALUES
 -- 18. CONSULTATION ROOMS
 -- ==============================================================================
 INSERT INTO consultation_rooms
-(service_id, room_code, head_doctor_id, bed_capacity, floor, status, notes)
+(department_id, room_code, head_doctor_id, bed_capacity, floor, status, notes)
 VALUES
     (1, 'CARD-101', 10, 4, '1st Floor', 'ACTIVE',
      'Cardiology consultation room'),
@@ -473,7 +473,7 @@ INSERT INTO security_audit_logs
 VALUES
     (1, 'LOGIN_SUCCESS', '192.168.1.10'),
     (2, 'PATIENT_CREATED', '192.168.1.11'),
-    (3, 'SERVICE_UPDATED', '192.168.1.12'),
+    (3, 'DEPARTMENT_UPDATED', '192.168.1.12'),
     (4, 'SYSTEM_PARAMETER_UPDATED', '192.168.1.13'),
     (5, 'PRESCRIPTION_CREATED', '192.168.1.14');
 
@@ -482,7 +482,7 @@ VALUES
 -- ==============================================================================
 
 SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));
-SELECT setval('services_id_seq', COALESCE((SELECT MAX(id) FROM services), 1));
+SELECT setval('departments_id_seq', COALESCE((SELECT MAX(id) FROM departments), 1));
 SELECT setval('allergies_id_seq', COALESCE((SELECT MAX(id) FROM allergies), 1));
 
 SELECT setval(
@@ -531,7 +531,7 @@ SELECT setval(
 
 SELECT 'users' AS table_name, COUNT(*) AS total FROM users
 UNION ALL
-SELECT 'services', COUNT(*) FROM services
+SELECT 'departments', COUNT(*) FROM departments
 UNION ALL
 SELECT 'patients', COUNT(*) FROM patients
 UNION ALL
