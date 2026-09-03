@@ -1,5 +1,7 @@
 package ma.ensi.hmc.modules.users.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.core.dto.api.PaginatedResponse;
@@ -16,10 +18,12 @@ import java.util.Map;
 @RequestMapping("/api/users")
 @CrossOrigin(origins = "http://localhost:4200")
 @RequiredArgsConstructor
+@Tag(name = "Users", description = "CRUD operations for users, doctors and patients")
 public class UserController {
 
     private final UserService userService;
 
+    @Operation(summary = "List users (paginated, searchable, filterable by role)")
     @GetMapping
     public ResponseEntity<SuccessResponse<PaginatedResponse<UserDTO>>> getUsers(
             @RequestParam(defaultValue = "") String search,
@@ -46,6 +50,7 @@ public class UserController {
                 .build());
     }
 
+    @Operation(summary = "Create a new user")
     @PostMapping
     public ResponseEntity<SuccessResponse<UserDTO>> createUser(@RequestBody UserDTO requestDto) {
         UserDTO created = userService.createUser(requestDto, requestDto.getPassword());
@@ -59,6 +64,7 @@ public class UserController {
                 .build());
     }
 
+    @Operation(summary = "Update an existing user")
     @PutMapping("/{id}")
     public ResponseEntity<SuccessResponse<UserDTO>> updateUser(@PathVariable Long id, @RequestBody UserDTO dto) {
         UserDTO updated = userService.updateUser(id, dto);
@@ -71,6 +77,7 @@ public class UserController {
                 .build());
     }
 
+    @Operation(summary = "Delete a user")
     @DeleteMapping("/{id}")
     public ResponseEntity<SuccessResponse<Void>> deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
@@ -82,6 +89,7 @@ public class UserController {
                 .build());
     }
 
+    @Operation(summary = "Reset a user's password")
     @PostMapping("/{id}/reset-password")
     public ResponseEntity<SuccessResponse<String>> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> request) {
         userService.resetPassword(id, request.get("newPassword"));
