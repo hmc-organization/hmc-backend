@@ -24,14 +24,15 @@ public class DepartmentController {
 
     private final DepartmentService departmentService;
 
-    @Operation(summary = "List departments (paginated, searchable)")
+    @Operation(summary = "List departments (paginated, searchable, optionally filtered by status)")
     @GetMapping
     public ResponseEntity<SuccessResponse<PaginatedResponse<DepartmentDTO>>> getDepartments(
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "") String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
-        Page<DepartmentDTO> departmentsPage = departmentService.getAllDepartments(search, page, size);
+        Page<DepartmentDTO> departmentsPage = departmentService.getAllDepartments(search, status, page, size);
 
         PaginatedResponse<DepartmentDTO> paginatedData = PaginatedResponse.<DepartmentDTO>builder()
                 .items(departmentsPage.getContent())

@@ -18,15 +18,15 @@ public class DepartmentService {
 
     private final DepartmentRepository departmentRepository;
 
-    public Page<DepartmentDTO> getAllDepartments(String search, int page, int size) {
+    public Page<DepartmentDTO> getAllDepartments(String search, String status, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<Department> departments;
 
-        if (search != null && !search.trim().isEmpty()) {
-            departments = departmentRepository.searchDepartments(search, pageable);
-        } else {
-            departments = departmentRepository.findAll(pageable);
+        DepartmentStatus statusFilter = null;
+        if (status != null && !status.trim().isEmpty()) {
+            statusFilter = DepartmentStatus.valueOf(status.trim().toUpperCase());
         }
+
+        Page<Department> departments = departmentRepository.searchDepartments(search, statusFilter, pageable);
 
         return departments.map(this::mapToDTO);
     }
