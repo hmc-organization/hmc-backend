@@ -5,6 +5,9 @@ import ma.ensi.hmc.modules.departments.dto.DepartmentDTO;
 import ma.ensi.hmc.modules.departments.model.Department;
 import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
 import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
+import ma.ensi.hmc.modules.users.model.Doctor;
+import ma.ensi.hmc.modules.users.model.DoctorGrade;
+import ma.ensi.hmc.modules.users.repository.DoctorRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -12,11 +15,17 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 public class DepartmentService {
 
     private final DepartmentRepository departmentRepository;
+    private final DoctorRepository doctorRepository;
 
     public Page<DepartmentDTO> getAllDepartments(String search, String status, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
@@ -37,6 +46,21 @@ public class DepartmentService {
         return mapToDTO(department);
     }
 
+    public List<String> getAvailableGrades(Long departmentId) {
+        if (!departmentRepository.existsById(departmentId)) {
+            throw new RuntimeException("Department not found");
+        }
+
+        Set<DoctorGrade> takenGrades = doctorRepository.findByDepartment_Id(departmentId).stream()
+                .map(Doctor::getGrade)
+                .collect(Collectors.toSet());
+
+        return Arrays.stream(DoctorGrade.values())
+                .filter(grade -> !takenGrades.contains(grade))
+                .map(DoctorGrade::getLabel)
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public DepartmentDTO createDepartment(DepartmentDTO dto) {
         if (departmentRepository.existsByName(dto.getName())) {
@@ -46,9 +70,8 @@ public class DepartmentService {
         Department department = new Department();
         department.setName(dto.getName());
         department.setDescription(dto.getDescription());
-        department.setStatus(dto.getStatus() != null
-                ? DepartmentStatus.valueOf(dto.getStatus().toUpperCase())
-                : DepartmentStatus.ACTIVE);
+        // STRICT BUSINESS RULE: new departments always start INACTIVE, regardless of client input.
+        department.setStatus(DepartmentStatus.INACTIVE);
 
         return mapToDTO(departmentRepository.save(department));
     }

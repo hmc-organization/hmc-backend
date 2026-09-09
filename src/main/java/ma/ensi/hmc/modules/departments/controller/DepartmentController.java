@@ -13,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/departments")
@@ -60,6 +61,19 @@ public class DepartmentController {
                 .title("Success")
                 .message("Department fetched successfully")
                 .data(department)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
+
+    @Operation(summary = "List doctor grades not yet assigned in a department")
+    @GetMapping("/{id}/available-grades")
+    public ResponseEntity<SuccessResponse<List<String>>> getAvailableGrades(@PathVariable Long id) {
+        List<String> grades = departmentService.getAvailableGrades(id);
+        return ResponseEntity.ok(SuccessResponse.<List<String>>builder()
+                .status(200)
+                .title("Success")
+                .message("Available grades fetched successfully")
+                .data(grades)
                 .timestamp(LocalDateTime.now())
                 .build());
     }

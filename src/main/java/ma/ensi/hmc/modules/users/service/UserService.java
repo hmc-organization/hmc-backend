@@ -1,8 +1,13 @@
 package ma.ensi.hmc.modules.users.service;
 
 import lombok.RequiredArgsConstructor;
+import ma.ensi.hmc.modules.departments.model.Department;
+import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
+import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
+import ma.ensi.hmc.modules.infrastructure.service.InfrastructureService;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.model.*;
+import ma.ensi.hmc.modules.users.repository.DoctorRepository;
 import ma.ensi.hmc.modules.users.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -12,11 +17,18 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
+    private final DoctorRepository doctorRepository;
+    private final DepartmentRepository departmentRepository;
+    private final InfrastructureService infrastructureService;
     private final PasswordEncoder passwordEncoder;
 
     public Page<UserDTO> getAllUsers(String search, String role, int page, int size) {
@@ -52,6 +64,24 @@ public class UserService {
             Doctor doctor = new Doctor();
             doctor.setSpecialty(dto.getSpecialty());
             doctor.setLicenseNumber(dto.getLicenseNumber() != null ? dto.getLicenseNumber() : "DOC-" + System.currentTimeMillis());
+
+            if (dto.getDepartmentId() == null) {
+                throw new RuntimeException("Department is required for a doctor");
+            }
+            Department department = departmentRepository.findById(dto.getDepartmentId())
+                    .orElseThrow(() -> new RuntimeException("Department not found"));
+
+            if (dto.getGrade() == null) {
+                throw new RuntimeException("Grade is required for a doctor");
+            }
+            DoctorGrade grade = DoctorGrade.fromLabel(dto.getGrade());
+
+            if (doctorRepository.existsByDepartment_IdAndGrade(department.getId(), grade)) {
+                throw new RuntimeException("This grade is already assigned in this department!");
+            }
+
+            doctor.setDepartment(department);
+            doctor.setGrade(grade);
             user = doctor;
         } else if (role == Role.PATIENT) {
             Patient patient = new Patient();
@@ -72,7 +102,26 @@ public class UserService {
         user.setStatus(Status.valueOf(dto.getStatus().toUpperCase()));
         user.setPassword(passwordEncoder.encode(rawPassword));
 
-        return mapToDTO(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+
+        if (savedUser instanceof Doctor savedDoctor && savedDoctor.getDepartment() != null) {
+            checkAndActivateDepartment(savedDoctor.getDepartment());
+        }
+
+        return mapToDTO(savedUser);
+    }
+
+    private void checkAndActivateDepartment(Department department) {
+        List<Doctor> doctors = doctorRepository.findByDepartment_Id(department.getId());
+        Map<DoctorGrade, Doctor> doctorsByGrade = doctors.stream()
+                .filter(d -> d.getGrade() != null)
+                .collect(Collectors.toMap(Doctor::getGrade, d -> d, (a, b) -> a));
+
+        if (doctorsByGrade.size() == DoctorGrade.values().length) {
+            department.setStatus(DepartmentStatus.ACTIVE);
+            departmentRepository.save(department);
+            infrastructureService.setupDepartmentInfrastructure(department, doctorsByGrade);
+        }
     }
 
     @Transactional
@@ -151,6 +200,8 @@ public class UserService {
         if (user instanceof Doctor doctor) {
             builder.specialty(doctor.getSpecialty());
             builder.licenseNumber(doctor.getLicenseNumber());
+            builder.departmentId(doctor.getDepartment() != null ? doctor.getDepartment().getId() : null);
+            builder.grade(doctor.getGrade() != null ? doctor.getGrade().getLabel() : null);
         } else if (user instanceof Patient patient) {
             builder.cin(patient.getCin());
             builder.dateOfBirth(patient.getDateOfBirth());
