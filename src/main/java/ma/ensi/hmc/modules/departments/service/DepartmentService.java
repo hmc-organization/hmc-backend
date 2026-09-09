@@ -63,6 +63,12 @@ public class DepartmentService {
 
     @Transactional
     public DepartmentDTO createDepartment(DepartmentDTO dto) {
+        if (dto.getName() == null || dto.getName().trim().isEmpty()) {
+            throw new RuntimeException("Department name is required");
+        }
+        if (dto.getDescription() == null || dto.getDescription().trim().isEmpty()) {
+            throw new RuntimeException("Department description is required");
+        }
         if (departmentRepository.existsByName(dto.getName())) {
             throw new RuntimeException("Department name already exists!");
         }

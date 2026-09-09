@@ -256,20 +256,41 @@ INSERT INTO patients (id, cin, date_of_birth, gender) VALUES
 (2, 'AB123456', '1990-01-01', 'MALE'),
 (3, 'AB654321', '1995-05-05', 'MALE');
 
--- 3. DEPARTMENTS (both INACTIVE - Cardiology has 2/5 grades so far, Dermatology has 0)
+-- 3. DEPARTMENTS (Cardiology ACTIVE - all 5 grades filled, Dermatology INACTIVE - 0 grades,
+--    left empty so the auto-activation trigger can still be exercised via the API)
 INSERT INTO departments (id, name, status) VALUES
-(1, 'Cardiology', 'INACTIVE'),
+(1, 'Cardiology', 'ACTIVE'),
 (2, 'Dermatology', 'INACTIVE');
 
--- 4. DOCTORS (Cardiology missing PROF_ASSISTANT/PROF_AGREGE/CHEF_DE_SERVICE on purpose,
---    so the auto-activation trigger can be exercised by assigning the remaining doctors via the API)
+-- 4. DOCTORS (Cardiology has all 5 grades filled)
 INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade) VALUES
 (11, 1, 'Cardiology', 'DOC-INT-01', 'INTERNE'),
 (12, 1, 'Cardiology', 'DOC-RES-01', 'RESIDENT'),
-(13, NULL, 'Cardiology', 'DOC-ASS-01', 'PROF_ASSISTANT'),
-(14, NULL, 'Cardiology', 'DOC-AGR-01', 'PROF_AGREGE'),
-(15, NULL, 'Cardiology', 'DOC-CHE-01', 'CHEF_DE_SERVICE');
+(13, 1, 'Cardiology', 'DOC-ASS-01', 'PROF_ASSISTANT'),
+(14, 1, 'Cardiology', 'DOC-AGR-01', 'PROF_AGREGE'),
+(15, 1, 'Cardiology', 'DOC-CHE-01', 'CHEF_DE_SERVICE');
+
+-- 5. BLOCK + ROOMS + BEDS for Cardiology (mirrors what InfrastructureService auto-creates)
+INSERT INTO blocks (id, department_id, name, transit_capacity, current_transit_count, status) VALUES
+(1, 1, 'Bloc Operatoire Cardiology', 2, 0, 'ACTIVE');
+
+INSERT INTO consultation_rooms (id, department_id, block_id, room_code, room_type, head_doctor_id, status) VALUES
+(1, 1, NULL, 'CARD-CONS-01', 'CONSULTATION', 11, 'ACTIVE'),
+(2, 1, NULL, 'CARD-CONS-02', 'CONSULTATION', 12, 'ACTIVE'),
+(3, 1, 1, 'CARD-URG-01', 'URGENCY', 13, 'ACTIVE'),
+(4, 1, 1, 'CARD-URG-02', 'URGENCY', 14, 'ACTIVE'),
+(5, 1, 1, 'CARD-URG-03', 'URGENCY', 15, 'ACTIVE'),
+(6, 1, 1, 'CARD-URG-04', 'URGENCY', NULL, 'ACTIVE');
+
+INSERT INTO beds (id, room_id, bed_code, status) VALUES
+(1, 3, 'CARD-URG-01-BED-01', 'AVAILABLE'),
+(2, 4, 'CARD-URG-02-BED-01', 'AVAILABLE'),
+(3, 5, 'CARD-URG-03-BED-01', 'AVAILABLE'),
+(4, 6, 'CARD-URG-04-BED-01', 'AVAILABLE');
 
 -- RESET SEQUENCES
 SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));
 SELECT setval('departments_id_seq', COALESCE((SELECT MAX(id) FROM departments), 1));
+SELECT setval('blocks_id_seq', COALESCE((SELECT MAX(id) FROM blocks), 1));
+SELECT setval('consultation_rooms_id_seq', COALESCE((SELECT MAX(id) FROM consultation_rooms), 1));
+SELECT setval('beds_id_seq', COALESCE((SELECT MAX(id) FROM beds), 1));
