@@ -37,6 +37,7 @@ public class JwtService {
         extraClaims.put("lastName", user.getLastName());
         extraClaims.put("email", user.getEmail());
         extraClaims.put("role", user.getRole().name());
+        extraClaims.put("requires_password_setup", user.getPassword() == null);
 
         return Jwts.builder()
                 .claims(extraClaims)
