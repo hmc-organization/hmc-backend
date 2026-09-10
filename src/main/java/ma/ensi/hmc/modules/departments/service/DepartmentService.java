@@ -46,12 +46,11 @@ public class DepartmentService {
         return mapToDTO(department);
     }
 
-    public List<String> getAvailableGrades(Long departmentId) {
-        if (!departmentRepository.existsById(departmentId)) {
-            throw new RuntimeException("Department not found");
-        }
+    public List<String> getAvailableGrades(String departmentName) {
+        Department department = departmentRepository.findByNameIgnoreCase(departmentName)
+                .orElseThrow(() -> new RuntimeException("Department not found"));
 
-        Set<DoctorGrade> takenGrades = doctorRepository.findByDepartment_Id(departmentId).stream()
+        Set<DoctorGrade> takenGrades = doctorRepository.findByDepartment_Id(department.getId()).stream()
                 .map(Doctor::getGrade)
                 .collect(Collectors.toSet());
 

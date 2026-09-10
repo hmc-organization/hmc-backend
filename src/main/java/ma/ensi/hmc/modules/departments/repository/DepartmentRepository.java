@@ -9,9 +9,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface DepartmentRepository extends JpaRepository<Department, Long> {
     boolean existsByName(String name);
+
+    Optional<Department> findByNameIgnoreCase(String name);
 
     @Query("SELECT d FROM Department d WHERE " +
             "(:status IS NULL OR d.status = :status) AND " +

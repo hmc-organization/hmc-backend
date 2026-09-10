@@ -65,10 +65,10 @@ public class DepartmentController {
                 .build());
     }
 
-    @Operation(summary = "List doctor grades not yet assigned in a department")
-    @GetMapping("/{id}/available-grades")
-    public ResponseEntity<SuccessResponse<List<String>>> getAvailableGrades(@PathVariable Long id) {
-        List<String> grades = departmentService.getAvailableGrades(id);
+    @Operation(summary = "List doctor grades not yet assigned in a department (looked up by name)")
+    @GetMapping("/{name}/available-grades")
+    public ResponseEntity<SuccessResponse<List<String>>> getAvailableGrades(@PathVariable String name) {
+        List<String> grades = departmentService.getAvailableGrades(name);
         return ResponseEntity.ok(SuccessResponse.<List<String>>builder()
                 .status(200)
                 .title("Success")
