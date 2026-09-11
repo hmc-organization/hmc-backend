@@ -86,7 +86,10 @@ public class DepartmentService {
         Department department = departmentRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Department not found"));
 
-        if (dto.getName() != null) {
+        if (dto.getName() != null && !dto.getName().equals(department.getName())) {
+            if (departmentRepository.existsByName(dto.getName())) {
+                throw new RuntimeException("Department name already exists!");
+            }
             department.setName(dto.getName());
         }
         if (dto.getDescription() != null) {

@@ -8,6 +8,7 @@ import ma.ensi.hmc.modules.infrastructure.service.InfrastructureService;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.model.*;
 import ma.ensi.hmc.modules.users.repository.DoctorRepository;
+import ma.ensi.hmc.modules.users.repository.PatientRepository;
 import ma.ensi.hmc.modules.users.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -27,6 +28,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final DoctorRepository doctorRepository;
+    private final PatientRepository patientRepository;
     private final DepartmentRepository departmentRepository;
     private final InfrastructureService infrastructureService;
     private final PasswordEncoder passwordEncoder;
@@ -53,6 +55,9 @@ public class UserService {
 
     @Transactional
     public UserDTO createUser(UserDTO dto, String rawPassword) {
+        if (dto.getStatus() == null || dto.getStatus().trim().isEmpty()) {
+            throw new RuntimeException("Status is required");
+        }
         if (userRepository.existsByEmail(dto.getEmail())) {
             throw new RuntimeException("Email already exists!");
         }
@@ -61,6 +66,10 @@ public class UserService {
         User user;
 
         if (role == Role.DOCTOR) {
+            if (dto.getLicenseNumber() != null && doctorRepository.existsByLicenseNumber(dto.getLicenseNumber())) {
+                throw new RuntimeException("License number already exists!");
+            }
+
             Doctor doctor = new Doctor();
             doctor.setSpecialty(dto.getSpecialty());
             doctor.setLicenseNumber(dto.getLicenseNumber() != null ? dto.getLicenseNumber() : "DOC-" + System.currentTimeMillis());
@@ -84,6 +93,10 @@ public class UserService {
             doctor.setGrade(grade);
             user = doctor;
         } else if (role == Role.PATIENT) {
+            if (dto.getCin() != null && patientRepository.existsByCin(dto.getCin())) {
+                throw new RuntimeException("CIN already exists!");
+            }
+
             Patient patient = new Patient();
             patient.setCin(dto.getCin());
             patient.setDateOfBirth(dto.getDateOfBirth());
@@ -134,6 +147,11 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        if (dto.getEmail() != null && !dto.getEmail().equals(user.getEmail())
+                && userRepository.existsByEmail(dto.getEmail())) {
+            throw new RuntimeException("Email already exists!");
+        }
+
         user.setFirstName(dto.getFirstName());
         user.setLastName(dto.getLastName());
         user.setEmail(dto.getEmail());
@@ -164,9 +182,19 @@ public class UserService {
 
         if (user instanceof Doctor doctor) {
             if (dto.getSpecialty() != null) doctor.setSpecialty(dto.getSpecialty());
-            if (dto.getLicenseNumber() != null) doctor.setLicenseNumber(dto.getLicenseNumber());
+            if (dto.getLicenseNumber() != null && !dto.getLicenseNumber().equals(doctor.getLicenseNumber())) {
+                if (doctorRepository.existsByLicenseNumber(dto.getLicenseNumber())) {
+                    throw new RuntimeException("License number already exists!");
+                }
+                doctor.setLicenseNumber(dto.getLicenseNumber());
+            }
         } else if (user instanceof Patient patient) {
-            if (dto.getCin() != null) patient.setCin(dto.getCin());
+            if (dto.getCin() != null && !dto.getCin().equals(patient.getCin())) {
+                if (patientRepository.existsByCin(dto.getCin())) {
+                    throw new RuntimeException("CIN already exists!");
+                }
+                patient.setCin(dto.getCin());
+            }
             if (dto.getDateOfBirth() != null) patient.setDateOfBirth(dto.getDateOfBirth());
             if (dto.getGender() != null) patient.setGender(Gender.valueOf(dto.getGender().toUpperCase()));
             if (dto.getAddress() != null) patient.setAddress(dto.getAddress());
