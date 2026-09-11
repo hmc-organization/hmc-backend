@@ -5,6 +5,7 @@ import ma.ensi.hmc.modules.departments.model.Department;
 import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
 import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
 import ma.ensi.hmc.modules.infrastructure.service.InfrastructureService;
+import ma.ensi.hmc.modules.users.dto.ResetPasswordRequest;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.model.*;
 import ma.ensi.hmc.modules.users.repository.DoctorRepository;
@@ -218,9 +219,25 @@ public class UserService {
     }
 
     @Transactional
-    public void resetPassword(Long id, String newPassword) {
+    public void resetPassword(Long id, ResetPasswordRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (user.getRole() != Role.DOCTOR) {
+            throw new RuntimeException("Password reset via this endpoint is only allowed for doctors");
+        }
+
+        String newPassword = request.getNewPassword();
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            throw new RuntimeException("New password is required");
+        }
+        if (newPassword.length() < 8) {
+            throw new RuntimeException("Password must be at least 8 characters long");
+        }
+        if (request.getConfirmPassword() == null || !request.getConfirmPassword().equals(newPassword)) {
+            throw new RuntimeException("Passwords do not match");
+        }
+
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
     }
