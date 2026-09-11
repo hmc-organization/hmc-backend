@@ -105,22 +105,27 @@ public class UserService {
         User savedUser = userRepository.save(user);
 
         if (savedUser instanceof Doctor savedDoctor && savedDoctor.getDepartment() != null) {
-            checkAndActivateDepartment(savedDoctor.getDepartment());
+            syncDepartmentStatus(savedDoctor.getDepartment());
         }
 
         return mapToDTO(savedUser);
     }
 
-    private void checkAndActivateDepartment(Department department) {
+    private void syncDepartmentStatus(Department department) {
         List<Doctor> doctors = doctorRepository.findByDepartment_Id(department.getId());
         Map<DoctorGrade, Doctor> doctorsByGrade = doctors.stream()
                 .filter(d -> d.getGrade() != null)
                 .collect(Collectors.toMap(Doctor::getGrade, d -> d, (a, b) -> a));
 
-        if (doctorsByGrade.size() == DoctorGrade.values().length) {
+        boolean allGradesFilled = doctorsByGrade.size() == DoctorGrade.values().length;
+
+        if (allGradesFilled && department.getStatus() != DepartmentStatus.ACTIVE) {
             department.setStatus(DepartmentStatus.ACTIVE);
             departmentRepository.save(department);
             infrastructureService.setupDepartmentInfrastructure(department, doctorsByGrade);
+        } else if (!allGradesFilled && department.getStatus() == DepartmentStatus.ACTIVE) {
+            department.setStatus(DepartmentStatus.INACTIVE);
+            departmentRepository.save(department);
         }
     }
 
@@ -172,10 +177,16 @@ public class UserService {
 
     @Transactional
     public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new RuntimeException("User not found");
-        }
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Department department = (user instanceof Doctor doctor) ? doctor.getDepartment() : null;
+
         userRepository.deleteById(id);
+
+        if (department != null) {
+            syncDepartmentStatus(department);
+        }
     }
 
     @Transactional

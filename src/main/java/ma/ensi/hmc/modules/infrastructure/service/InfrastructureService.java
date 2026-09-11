@@ -27,6 +27,12 @@ public class InfrastructureService {
 
     @Transactional
     public void setupDepartmentInfrastructure(Department department, Map<DoctorGrade, Doctor> doctorsByGrade) {
+        if (blockRepository.existsByDepartment_Id(department.getId())) {
+            // Infrastructure was already created on a previous activation (e.g. department was
+            // deactivated and re-activated) - don't recreate it and hit the room_code unique constraint.
+            return;
+        }
+
         String prefix = department.getName().substring(0, Math.min(4, department.getName().length())).toUpperCase();
 
         Block block = new Block();

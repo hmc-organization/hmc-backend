@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BlockRepository extends JpaRepository<Block, Long> {
+    boolean existsByDepartment_Id(Long departmentId);
 }
