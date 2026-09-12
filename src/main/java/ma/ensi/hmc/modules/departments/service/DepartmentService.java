@@ -46,9 +46,8 @@ public class DepartmentService {
         Department department = new Department();
         department.setName(dto.getName());
         department.setDescription(dto.getDescription());
-        department.setStatus(dto.getStatus() != null
-                ? DepartmentStatus.valueOf(dto.getStatus().toUpperCase())
-                : DepartmentStatus.ACTIVE);
+        // STRICT BUSINESS RULE: new departments always start INACTIVE, regardless of client input.
+        department.setStatus(DepartmentStatus.INACTIVE);
 
         return mapToDTO(departmentRepository.save(department));
     }
