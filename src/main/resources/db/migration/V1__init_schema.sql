@@ -1,3 +1,4 @@
+
 -- ==============================================================================
 -- PROJECT: HMC System (Health Medical Connect - VisionX)
 -- DATABASE: hmc_db (PostgreSQL) - SPRINT 2 (INFRA, GRADES, AUTH, PATIENT FLOW)
@@ -130,12 +131,10 @@ CREATE TABLE appointments (
     patient_id BIGINT NOT NULL,
     department_id BIGINT NOT NULL,
     doctor_id BIGINT,
-
     -- Location Tracking
     current_stage VARCHAR(50) DEFAULT 'WAITING', -- 'WAITING', 'IN_BED', 'IN_SURGERY', 'IN_RECOVERY', 'DISCHARGED'
     bed_id BIGINT,
     active_block_id BIGINT, -- Where the patient is if in surgery/recovery
-
     appointment_date DATE NOT NULL,
     appointment_time TIME,
     is_reserve_slot BOOLEAN DEFAULT FALSE,

@@ -25,6 +25,8 @@ public class UserDTO {
     // Doctor Specific Fields
     private String specialty;
     private String licenseNumber;
+    private Long departmentId;
+    private String grade;
 
     // Patient Specific Fields
     private String cin;

@@ -1,8 +1,14 @@
 package ma.ensi.hmc.modules.users.service;
 
 import lombok.RequiredArgsConstructor;
+import ma.ensi.hmc.modules.departments.model.Department;
+import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
+import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
+import ma.ensi.hmc.modules.infrastructure.service.InfrastructureService;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.model.*;
+import ma.ensi.hmc.modules.users.repository.DoctorRepository;
+import ma.ensi.hmc.modules.users.repository.PatientRepository;
 import ma.ensi.hmc.modules.users.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -12,11 +18,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
+    private final DoctorRepository doctorRepository;
+    private final PatientRepository patientRepository;
+    private final DepartmentRepository departmentRepository;
+    private final InfrastructureService infrastructureService;
     private final PasswordEncoder passwordEncoder;
 
     public Page<UserDTO> getAllUsers(String search, String role, int page, int size) {
@@ -41,6 +55,9 @@ public class UserService {
 
     @Transactional
     public UserDTO createUser(UserDTO dto, String rawPassword) {
+        if (dto.getStatus() == null || dto.getStatus().trim().isEmpty()) {
+            throw new RuntimeException("Status is required");
+        }
         if (userRepository.existsByEmail(dto.getEmail())) {
             throw new RuntimeException("Email already exists!");
         }
@@ -49,11 +66,37 @@ public class UserService {
         User user;
 
         if (role == Role.DOCTOR) {
+            if (dto.getLicenseNumber() != null && doctorRepository.existsByLicenseNumber(dto.getLicenseNumber())) {
+                throw new RuntimeException("License number already exists!");
+            }
+
             Doctor doctor = new Doctor();
             doctor.setSpecialty(dto.getSpecialty());
             doctor.setLicenseNumber(dto.getLicenseNumber() != null ? dto.getLicenseNumber() : "DOC-" + System.currentTimeMillis());
+
+            if (dto.getDepartmentId() == null) {
+                throw new RuntimeException("Department is required for a doctor");
+            }
+            Department department = departmentRepository.findById(dto.getDepartmentId())
+                    .orElseThrow(() -> new RuntimeException("Department not found"));
+
+            if (dto.getGrade() == null) {
+                throw new RuntimeException("Grade is required for a doctor");
+            }
+            DoctorGrade grade = DoctorGrade.fromLabel(dto.getGrade());
+
+            if (doctorRepository.existsByDepartment_IdAndGrade(department.getId(), grade)) {
+                throw new RuntimeException("This grade is already assigned in this department!");
+            }
+
+            doctor.setDepartment(department);
+            doctor.setGrade(grade);
             user = doctor;
         } else if (role == Role.PATIENT) {
+            if (dto.getCin() != null && patientRepository.existsByCin(dto.getCin())) {
+                throw new RuntimeException("CIN already exists!");
+            }
+
             Patient patient = new Patient();
             patient.setCin(dto.getCin());
             patient.setDateOfBirth(dto.getDateOfBirth());
@@ -72,13 +115,42 @@ public class UserService {
         user.setStatus(Status.valueOf(dto.getStatus().toUpperCase()));
         user.setPassword(passwordEncoder.encode(rawPassword));
 
-        return mapToDTO(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+
+        if (savedUser instanceof Doctor savedDoctor && savedDoctor.getDepartment() != null) {
+            syncDepartmentStatus(savedDoctor.getDepartment());
+        }
+
+        return mapToDTO(savedUser);
+    }
+
+    private void syncDepartmentStatus(Department department) {
+        List<Doctor> doctors = doctorRepository.findByDepartment_Id(department.getId());
+        Map<DoctorGrade, Doctor> doctorsByGrade = doctors.stream()
+                .filter(d -> d.getGrade() != null)
+                .collect(Collectors.toMap(Doctor::getGrade, d -> d, (a, b) -> a));
+
+        boolean allGradesFilled = doctorsByGrade.size() == DoctorGrade.values().length;
+
+        if (allGradesFilled && department.getStatus() != DepartmentStatus.ACTIVE) {
+            department.setStatus(DepartmentStatus.ACTIVE);
+            departmentRepository.save(department);
+            infrastructureService.setupDepartmentInfrastructure(department, doctorsByGrade);
+        } else if (!allGradesFilled && department.getStatus() == DepartmentStatus.ACTIVE) {
+            department.setStatus(DepartmentStatus.INACTIVE);
+            departmentRepository.save(department);
+        }
     }
 
     @Transactional
     public UserDTO updateUser(Long id, UserDTO dto) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (dto.getEmail() != null && !dto.getEmail().equals(user.getEmail())
+                && userRepository.existsByEmail(dto.getEmail())) {
+            throw new RuntimeException("Email already exists!");
+        }
 
         user.setFirstName(dto.getFirstName());
         user.setLastName(dto.getLastName());
@@ -110,9 +182,19 @@ public class UserService {
 
         if (user instanceof Doctor doctor) {
             if (dto.getSpecialty() != null) doctor.setSpecialty(dto.getSpecialty());
-            if (dto.getLicenseNumber() != null) doctor.setLicenseNumber(dto.getLicenseNumber());
+            if (dto.getLicenseNumber() != null && !dto.getLicenseNumber().equals(doctor.getLicenseNumber())) {
+                if (doctorRepository.existsByLicenseNumber(dto.getLicenseNumber())) {
+                    throw new RuntimeException("License number already exists!");
+                }
+                doctor.setLicenseNumber(dto.getLicenseNumber());
+            }
         } else if (user instanceof Patient patient) {
-            if (dto.getCin() != null) patient.setCin(dto.getCin());
+            if (dto.getCin() != null && !dto.getCin().equals(patient.getCin())) {
+                if (patientRepository.existsByCin(dto.getCin())) {
+                    throw new RuntimeException("CIN already exists!");
+                }
+                patient.setCin(dto.getCin());
+            }
             if (dto.getDateOfBirth() != null) patient.setDateOfBirth(dto.getDateOfBirth());
             if (dto.getGender() != null) patient.setGender(Gender.valueOf(dto.getGender().toUpperCase()));
             if (dto.getAddress() != null) patient.setAddress(dto.getAddress());
@@ -123,10 +205,16 @@ public class UserService {
 
     @Transactional
     public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new RuntimeException("User not found");
-        }
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Department department = (user instanceof Doctor doctor) ? doctor.getDepartment() : null;
+
         userRepository.deleteById(id);
+
+        if (department != null) {
+            syncDepartmentStatus(department);
+        }
     }
 
     @Transactional
@@ -151,6 +239,8 @@ public class UserService {
         if (user instanceof Doctor doctor) {
             builder.specialty(doctor.getSpecialty());
             builder.licenseNumber(doctor.getLicenseNumber());
+            builder.departmentId(doctor.getDepartment() != null ? doctor.getDepartment().getId() : null);
+            builder.grade(doctor.getGrade() != null ? doctor.getGrade().getLabel() : null);
         } else if (user instanceof Patient patient) {
             builder.cin(patient.getCin());
             builder.dateOfBirth(patient.getDateOfBirth());
