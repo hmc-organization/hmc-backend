@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.core.dto.api.PaginatedResponse;
+import ma.ensi.hmc.modules.users.dto.ResetPasswordRequest;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.service.UserService;
 import org.springframework.data.domain.Page;
@@ -12,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
@@ -89,10 +89,10 @@ public class UserController {
                 .build());
     }
 
-    @Operation(summary = "Reset a user's password")
+    @Operation(summary = "Reset a doctor's password")
     @PostMapping("/{id}/reset-password")
-    public ResponseEntity<SuccessResponse<String>> resetPassword(@PathVariable Long id, @RequestBody Map<String, String> request) {
-        userService.resetPassword(id, request.get("newPassword"));
+    public ResponseEntity<SuccessResponse<String>> resetPassword(@PathVariable Long id, @RequestBody ResetPasswordRequest request) {
+        userService.resetPassword(id, request);
         return ResponseEntity.ok(SuccessResponse.<String>builder()
                 .status(200)
                 .title("Success")
