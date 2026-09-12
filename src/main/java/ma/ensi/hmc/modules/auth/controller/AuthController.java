@@ -82,4 +82,23 @@ public class AuthController {
 
         return ResponseEntity.ok(response);
     }
+
+    @Operation(summary = "Log in with Google")
+    @PostMapping("/google")
+    public ResponseEntity<SuccessResponse<AuthResponse>> googleLogin(@RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(SuccessResponse.<AuthResponse>builder()
+                .status(200).title("Success").message("Google Login successful")
+                .data(authService.googleLogin(request)).build());
+    }
+
+    @Operation(summary = "Complete profile for new Google users")
+    @PostMapping("/complete-profile")
+    public ResponseEntity<SuccessResponse<AuthResponse>> completeProfile(
+            @RequestBody CompleteProfileRequest request,
+            java.security.Principal principal) {
+
+        return ResponseEntity.ok(SuccessResponse.<AuthResponse>builder()
+                .status(200).title("Success").message("Profile completed successfully!")
+                .data(authService.completeProfile(request, principal.getName())).build());
+    }
 }

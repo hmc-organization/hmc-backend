@@ -29,6 +29,18 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "auth_provider")
+    private String authProvider = "LOCAL";
+
+    @Column(name = "profile_image_url")
+    private String profileImageUrl;
+
+    @Column(name = "is_2fa_enabled")
+    private Boolean is2faEnabled = false;
+
+    @Column(name = "two_factor_secret")
+    private String twoFactorSecret;
+
     @Enumerated(EnumType.STRING)
     private Role role;
 
