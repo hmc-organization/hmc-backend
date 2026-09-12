@@ -11,6 +11,7 @@ import ma.ensi.hmc.modules.users.model.*;
 import ma.ensi.hmc.modules.users.repository.DoctorRepository;
 import ma.ensi.hmc.modules.users.repository.PatientRepository;
 import ma.ensi.hmc.modules.users.repository.UserRepository;
+import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -181,8 +182,33 @@ public class UserService {
             user.setRole(newRole);
         }
 
+        Department oldDepartment = null;
+        Department newDepartment = null;
+
         if (user instanceof Doctor doctor) {
-            if (dto.getSpecialty() != null) doctor.setSpecialty(dto.getSpecialty());
+            oldDepartment = doctor.getDepartment();
+
+            if (dto.getSpecialty() != null) {
+                doctor.setSpecialty(dto.getSpecialty());
+                // Find and assign the new department by name or specialty
+                Department targetDept = departmentRepository.findByNameIgnoreCase(dto.getSpecialty())
+                        .orElse(null);
+                if (targetDept != null) {
+                    doctor.setDepartment(targetDept);
+                    newDepartment = targetDept;
+                }
+            }
+
+            if (dto.getGrade() != null) {
+                DoctorGrade newGrade = DoctorGrade.fromLabel(dto.getGrade());
+                if (doctor.getDepartment() != null && !newGrade.equals(doctor.getGrade())) {
+                    if (doctorRepository.existsByDepartment_IdAndGrade(doctor.getDepartment().getId(), newGrade)) {
+                        throw new RuntimeException("This grade is already assigned in this department!");
+                    }
+                }
+                doctor.setGrade(newGrade);
+            }
+
             if (dto.getLicenseNumber() != null && !dto.getLicenseNumber().equals(doctor.getLicenseNumber())) {
                 if (doctorRepository.existsByLicenseNumber(dto.getLicenseNumber())) {
                     throw new RuntimeException("License number already exists!");
@@ -201,7 +227,21 @@ public class UserService {
             if (dto.getAddress() != null) patient.setAddress(dto.getAddress());
         }
 
-        return mapToDTO(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+
+        // Sync department status for both old and new departments if it's a doctor
+        if (savedUser instanceof Doctor savedDoctor) {
+            if (oldDepartment != null) {
+                syncDepartmentStatus(oldDepartment);
+            }
+            if (newDepartment != null && (oldDepartment == null || !oldDepartment.getId().equals(newDepartment.getId()))) {
+                syncDepartmentStatus(newDepartment);
+            } else if (savedDoctor.getDepartment() != null) {
+                syncDepartmentStatus(savedDoctor.getDepartment());
+            }
+        }
+
+        return mapToDTO(savedUser);
     }
 
     @Transactional

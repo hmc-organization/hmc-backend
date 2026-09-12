@@ -8,6 +8,7 @@ import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
 import ma.ensi.hmc.modules.users.model.Doctor;
 import ma.ensi.hmc.modules.users.model.DoctorGrade;
 import ma.ensi.hmc.modules.users.repository.DoctorRepository;
+import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -75,7 +76,6 @@ public class DepartmentService {
         Department department = new Department();
         department.setName(dto.getName());
         department.setDescription(dto.getDescription());
-        // STRICT BUSINESS RULE: new departments always start INACTIVE, regardless of client input.
         department.setStatus(DepartmentStatus.INACTIVE);
 
         return mapToDTO(departmentRepository.save(department));
@@ -86,11 +86,19 @@ public class DepartmentService {
         Department department = departmentRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Department not found"));
 
-        if (dto.getName() != null && !dto.getName().equals(department.getName())) {
+        String oldName = department.getName();
+        if (dto.getName() != null && !dto.getName().equals(oldName)) {
             if (departmentRepository.existsByName(dto.getName())) {
                 throw new RuntimeException("Department name already exists!");
             }
             department.setName(dto.getName());
+
+            // Sync department name across doctors specialty so datatable updates instantly
+            List<Doctor> doctors = doctorRepository.findByDepartment_Id(department.getId());
+            for (Doctor doc : doctors) {
+                doc.setSpecialty(dto.getName());
+                doctorRepository.save(doc);
+            }
         }
         if (dto.getDescription() != null) {
             department.setDescription(dto.getDescription());
