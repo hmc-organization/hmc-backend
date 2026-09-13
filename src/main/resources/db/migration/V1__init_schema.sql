@@ -1,4 +1,3 @@
-
 -- ==============================================================================
 -- PROJECT: HMC System (Health Medical Connect - VisionX)
 -- DATABASE: hmc_db (PostgreSQL) - SPRINT 2 (INFRA, GRADES, AUTH, PATIENT FLOW)
@@ -49,10 +48,10 @@ CREATE TABLE users (
 -- 2. DEPARTMENTS
 -- ==============================================================================
 CREATE TABLE departments (
-    id BIGSERIAL PRIMARY KEY,
-    name VARCHAR(100) UNIQUE NOT NULL,
-    description TEXT,
-    status VARCHAR(50) DEFAULT 'INACTIVE' -- STRICT BUSINESS RULE
+     id BIGSERIAL PRIMARY KEY,
+     name VARCHAR(100) UNIQUE NOT NULL,
+     description TEXT,
+     status VARCHAR(50) DEFAULT 'INACTIVE' -- STRICT BUSINESS RULE
 );
 
 -- ==============================================================================
@@ -235,72 +234,77 @@ CREATE TABLE security_audit_logs (
 
 
 -- ==============================================================================
--- SEED DATA (MOCK DATA FOR SPRINT 2 - WITH ACTIVE/INACTIVE LOGIC)
+-- SEED DATA (MOCK DATA FOR SPRINT 2 - WITH ACTIVE/INACTIVE LOGIC & CORRECTED IDs)
 -- ==============================================================================
 
 -- 1. USERS
-INSERT INTO users (id, first_name, last_name, email, password, auth_provider, profile_image_url, is_2fa_enabled, role, status) VALUES
-(1, 'Marouan', 'Khabali', 'it.manager@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_MANAGER', 'ACTIVE'),
-(2, 'Amina', 'Bennani', 'receptionist@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'RECEPTIONIST', 'ACTIVE'),
-(3, 'Karim', 'Tazi', 'director@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DIRECTOR', 'ACTIVE'),
-(4, 'Mehdi', 'Idrissi', 'it.dev@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_DEV', 'ACTIVE'),
-(5, 'Sarah', 'Jenkins', 'doctor@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(6, 'Youssef', 'Alaoui', 'patient@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(7, 'Omar', 'Amrani', 'omar.amrani@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, TRUE, 'PATIENT', 'ACTIVE'),
-(8, 'Nadia', 'El Mansouri', 'nadia.mansouri@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(10, 'Yassine', 'El Idrissi', 'yassine.idrissi@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(11, 'Salma', 'Bennani', 'salma.bennani@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(12, 'Google', 'Patient', 'google@hmc.ma', NULL, 'GOOGLE', 'https://res.cloudinary.com/demo/image/upload/v1/patient.jpg', FALSE, 'PATIENT', 'ACTIVE'),
-(13, 'Dr', 'Interne', 'interne@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(14, 'Dr', 'Resident', 'resident@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(15, 'Dr', 'Assistant', 'assistant@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(16, 'Dr', 'Agrege', 'agrege@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(17, 'Dr', 'Chef', 'chef@hmc.ma', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
+INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provider, profile_image_url, is_2fa_enabled, role, status) VALUES
+(1, 'Marouan', 'Khabali', 'it.manager@hmc.ma', '0600000001', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_MANAGER', 'ACTIVE'),
+(2, 'Amina', 'Bennani', 'receptionist@hmc.ma', '0600000002', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'RECEPTIONIST', 'ACTIVE'),
+(3, 'Karim', 'Tazi', 'director@hmc.ma', '0600000003', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DIRECTOR', 'ACTIVE'),
+(4, 'Mehdi', 'Idrissi', 'it.dev@hmc.ma', '0600000004', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_DEV', 'ACTIVE'),
+(5, 'Sarah', 'Jenkins', 'doctor@hmc.ma', '0600000005', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(6, 'Youssef', 'Alaoui', 'patient@hmc.ma', '0600000006', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(7, 'Omar', 'Amrani', 'omar.amrani@hmc.ma', '0600000007', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, TRUE, 'PATIENT', 'ACTIVE'),
+(8, 'Nadia', 'El Mansouri', 'nadia.mansouri@hmc.ma', '0600000008', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(10, 'Yassine', 'El Idrissi', 'yassine.idrissi@hmc.ma', '0600000010', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(11, 'Salma', 'Bennani', 'salma.bennani@hmc.ma', '0600000011', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(12, 'Google', 'Patient', 'google@hmc.ma', '0600000012', NULL, 'GOOGLE', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(13, 'Dr', 'Interne', 'interne@hmc.ma', '0600000013', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(14, 'Dr', 'Resident', 'resident@hmc.ma', '0600000014', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(15, 'Dr', 'Assistant', 'assistant@hmc.ma', '0600000015', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(16, 'Dr', 'Agrege', 'agrege@hmc.ma', '0600000016', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(17, 'Dr', 'Chef', 'chef@hmc.ma', '0600000017', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
+-- 2. PATIENTS (ONLY IDs of users who are PATIENT: 6, 7, 8, 9, 12)
+INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
+(6, 'AB123456', '1992-04-12', 'MALE', 'Tangier, Morocco'),
+(7, 'AB654321', '1988-11-23', 'MALE', 'Tetouan, Morocco'),
+(8, 'AB111222', '1995-07-08', 'FEMALE', 'Rabat, Morocco'),
+(9, 'AB333444', '2001-02-15', 'MALE', 'Casablanca, Morocco'),
+(12, 'AB999888', '1990-01-01', 'MALE', 'Google Address');
 
--- 2. PATIENTS
-INSERT INTO patients (id, cin, date_of_birth, gender) VALUES
-(2, 'AB123456', '1990-01-01', 'MALE'),
-(3, 'AB654321', '1995-05-05', 'MALE');
-
--- 3. DEPARTMENTS (Cardiology ACTIVE because it will have 5 doctors, Dermatology INACTIVE)
+-- 3. DEPARTMENTS (Cardiology ACTIVE, Dermatology INACTIVE)
 INSERT INTO departments (id, name, status) VALUES
 (1, 'Cardiology', 'ACTIVE'),
 (2, 'Dermatology', 'INACTIVE');
 
--- 4. DOCTORS (Fulfilling the 5-Grade requirement for Cardiology to be ACTIVE)
+-- 4. DOCTORS (ONLY IDs of users who are DOCTOR: 5, 10, 11, 13, 14, 15, 16, 17)
 INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade) VALUES
-(11, 1, 'Cardiology', 'DOC-INT-01', 'INTERNE'),
-(12, 1, 'Cardiology', 'DOC-RES-01', 'RESIDENT'),
-(13, 1, 'Cardiology', 'DOC-ASS-01', 'PROF_ASSISTANT'),
-(14, 1, 'Cardiology', 'DOC-AGR-01', 'PROF_AGREGE'),
-(15, 1, 'Cardiology', 'DOC-CHE-01', 'CHEF_DE_SERVICE');
+-- Cardiology Doctors (Dept 1) - Fulfills 5 grades
+(13, 1, 'Cardiology', 'DOC-INT-01', 'INTERNE'),
+(14, 1, 'Cardiology', 'DOC-RES-01', 'RESIDENT'),
+(15, 1, 'Cardiology', 'DOC-ASS-01', 'PROF_ASSISTANT'),
+(16, 1, 'Cardiology', 'DOC-AGR-01', 'PROF_AGREGE'),
+(17, 1, 'Cardiology', 'DOC-CHE-01', 'CHEF_DE_SERVICE'),
+-- Dermatology Doctors (Dept 2)
+(5, 2, 'Dermatology', 'DOC-DERM-01', 'INTERNE'),
+(10, 2, 'Dermatology', 'DOC-DERM-02', 'RESIDENT'),
+(11, 2, 'Dermatology', 'DOC-DERM-03', 'PROF_ASSISTANT');
 
--- 5. BLOCKS (Transit Zone / Salle de Réveil)
+-- 5. BLOCKS
 INSERT INTO blocks (id, department_id, name, transit_capacity) VALUES
 (1, 1, 'Bloc Opératoire Cardio', 4);
 
--- 6. CONSULTATION ROOMS (2 Consultation, 4 Urgency)
+-- 6. CONSULTATION ROOMS (Assigned to valid Head Doctors)
 INSERT INTO consultation_rooms (id, department_id, block_id, room_code, room_type, head_doctor_id) VALUES
-(1, 1, NULL, 'CONS-C-01', 'CONSULTATION', 11),
-(2, 1, NULL, 'CONS-C-02', 'CONSULTATION', 12),
-(3, 1, 1, 'URG-C-01', 'URGENCY', 13),
-(4, 1, 1, 'URG-C-02', 'URGENCY', 14),
-(5, 1, 1, 'URG-C-03', 'URGENCY', 15),
+(1, 1, NULL, 'CONS-C-01', 'CONSULTATION', 13),
+(2, 1, NULL, 'CONS-C-02', 'CONSULTATION', 14),
+(3, 1, 1, 'URG-C-01', 'URGENCY', 15),
+(4, 1, 1, 'URG-C-02', 'URGENCY', 16),
+(5, 1, 1, 'URG-C-03', 'URGENCY', 17),
 (6, 1, 1, 'URG-C-04', 'URGENCY', NULL);
 
--- 7. BEDS (Assigned only to Urgency Rooms)
+-- 7. BEDS
 INSERT INTO beds (room_id, bed_code, status) VALUES
 (3, 'BED-U1-01', 'AVAILABLE'),
 (4, 'BED-U2-01', 'OCCUPIED'),
 (5, 'BED-U3-01', 'AVAILABLE'),
 (6, 'BED-U4-01', 'AVAILABLE');
 
--- 8. APPOINTMENTS (Tracking active states)
+-- 8. APPOINTMENTS (Using correct Patient IDs and Doctor IDs)
 INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, active_block_id, current_stage, appointment_date, appointment_time, is_reserve_slot, status, entered_symptoms) VALUES
-(3, 1, 13, NULL, NULL, 'WAITING', '2026-09-10', '10:00:00', FALSE, 'CONFIRMED', 'Routine check'),
-(2, 1, 15, NULL, 1, 'IN_RECOVERY', CURRENT_DATE, NULL, TRUE, 'CONFIRMED', 'Urgency - After Surgery');
-
+                                                                                                                                                                                           (6, 1, 13, NULL, NULL, 'WAITING', '2026-09-10', '10:00:00', FALSE, 'CONFIRMED', 'Routine check'),                                                                                                                                                                                           (7, 1, 15, NULL, 1, 'IN_RECOVERY', CURRENT_DATE, NULL, TRUE, 'CONFIRMED', 'Urgency - After Surgery');
 -- RESET SEQUENCES
 SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));
 SELECT setval('departments_id_seq', COALESCE((SELECT MAX(id) FROM departments), 1));

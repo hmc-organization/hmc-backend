@@ -1,11 +1,13 @@
 package ma.ensi.hmc.modules.users.service;
 
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.modules.departments.model.Department;
 import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
 import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
 import ma.ensi.hmc.modules.infrastructure.service.InfrastructureService;
-import ma.ensi.hmc.modules.users.dto.ResetPasswordRequest;
+import ma.ensi.hmc.modules.users.dto.ChangePasswordRequest;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.model.*;
 import ma.ensi.hmc.modules.users.repository.DoctorRepository;
@@ -19,7 +21,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -34,6 +38,7 @@ public class UserService {
     private final DepartmentRepository departmentRepository;
     private final InfrastructureService infrastructureService;
     private final PasswordEncoder passwordEncoder;
+    private final Cloudinary cloudinary; // <-- Inject Cloudinary
 
     public Page<UserDTO> getAllUsers(String search, String role, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
@@ -53,6 +58,12 @@ public class UserService {
         }
 
         return users.map(this::mapToDTO);
+    }
+
+    public UserDTO getUserById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return mapToDTO(user);
     }
 
     @Transactional
@@ -116,6 +127,7 @@ public class UserService {
         user.setRole(role);
         user.setStatus(Status.valueOf(dto.getStatus().toUpperCase()));
         user.setPassword(passwordEncoder.encode(rawPassword));
+        user.setProfileImageUrl(dto.getProfileImageUrl()); // Set Initial Image if provided
 
         User savedUser = userRepository.save(user);
 
@@ -159,6 +171,11 @@ public class UserService {
         user.setEmail(dto.getEmail());
         user.setPhone(dto.getPhone());
 
+        // Profile Image is handled separately via uploadProfileImage, but keep this for raw JSON updates
+        if (dto.getProfileImageUrl() != null) {
+            user.setProfileImageUrl(dto.getProfileImageUrl());
+        }
+
         if (dto.getStatus() != null) {
             user.setStatus(Status.valueOf(dto.getStatus().toUpperCase()));
         }
@@ -190,7 +207,6 @@ public class UserService {
 
             if (dto.getSpecialty() != null) {
                 doctor.setSpecialty(dto.getSpecialty());
-                // Find and assign the new department by name or specialty
                 Department targetDept = departmentRepository.findByNameIgnoreCase(dto.getSpecialty())
                         .orElse(null);
                 if (targetDept != null) {
@@ -229,7 +245,6 @@ public class UserService {
 
         User savedUser = userRepository.save(user);
 
-        // Sync department status for both old and new departments if it's a doctor
         if (savedUser instanceof Doctor savedDoctor) {
             if (oldDepartment != null) {
                 syncDepartmentStatus(oldDepartment);
@@ -258,28 +273,48 @@ public class UserService {
         }
     }
 
+    // --- NEW SECURITY & UPLOAD METHODS ---
+
     @Transactional
-    public void resetPassword(Long id, ResetPasswordRequest request) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    public void changePassword(Long id, ChangePasswordRequest request) {
+        User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (user.getRole() != Role.DOCTOR) {
-            throw new RuntimeException("Password reset via this endpoint is only allowed for doctors");
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new RuntimeException("Current password is incorrect");
         }
-
-        String newPassword = request.getNewPassword();
-        if (newPassword == null || newPassword.trim().isEmpty()) {
-            throw new RuntimeException("New password is required");
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new RuntimeException("New passwords do not match");
         }
-        if (newPassword.length() < 8) {
-            throw new RuntimeException("Password must be at least 8 characters long");
+        if (request.getNewPassword().length() < 6) {
+            throw new RuntimeException("Password must be at least 6 characters long");
         }
-        if (request.getConfirmPassword() == null || !request.getConfirmPassword().equals(newPassword)) {
-            throw new RuntimeException("Passwords do not match");
-        }
-
-        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+    }
+
+    @Transactional
+    public boolean toggle2FA(Long id) {
+        User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
+        boolean newState = user.getIs2faEnabled() == null || !user.getIs2faEnabled();
+        user.setIs2faEnabled(newState);
+        userRepository.save(user);
+        return newState;
+    }
+
+    @Transactional
+    public String uploadProfileImage(Long id, MultipartFile file) throws IOException {
+        User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Upload to Cloudinary using the preset you defined
+        Map uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap(
+                "folder", "hmc/users/profiles",
+                "upload_preset", "hmc_profiles" // Optional: if you created the preset
+        ));
+
+        String url = uploadResult.get("secure_url").toString();
+        user.setProfileImageUrl(url);
+        userRepository.save(user);
+        return url;
     }
 
     private UserDTO mapToDTO(User user) {
@@ -291,6 +326,8 @@ public class UserService {
                 .phone(user.getPhone())
                 .role(user.getRole().toString())
                 .status(user.getStatus().toString())
+                .profileImageUrl(user.getProfileImageUrl())
+                .is2FaEnabled(user.getIs2faEnabled() != null && user.getIs2faEnabled())
                 .lastAccess("Just now");
 
         if (user instanceof Doctor doctor) {

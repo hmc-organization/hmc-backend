@@ -5,13 +5,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.core.dto.api.PaginatedResponse;
-import ma.ensi.hmc.modules.users.dto.ResetPasswordRequest;
+import ma.ensi.hmc.modules.users.dto.ChangePasswordRequest;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.service.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 
 @RestController
@@ -46,6 +48,19 @@ public class UserController {
                 .title("Success")
                 .message("Users fetched successfully")
                 .data(paginatedData)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
+
+    @Operation(summary = "Get user by ID")
+    @GetMapping("/{id}")
+    public ResponseEntity<SuccessResponse<UserDTO>> getUserById(@PathVariable Long id) {
+        UserDTO userDTO = userService.getUserById(id);
+        return ResponseEntity.ok(SuccessResponse.<UserDTO>builder()
+                .status(200)
+                .title("Success")
+                .message("User fetched successfully")
+                .data(userDTO)
                 .timestamp(LocalDateTime.now())
                 .build());
     }
@@ -89,15 +104,47 @@ public class UserController {
                 .build());
     }
 
-    @Operation(summary = "Reset a doctor's password")
-    @PostMapping("/{id}/reset-password")
-    public ResponseEntity<SuccessResponse<String>> resetPassword(@PathVariable Long id, @RequestBody ResetPasswordRequest request) {
-        userService.resetPassword(id, request);
+    // --- NEW SECURITY ENDPOINTS ---
+
+    @Operation(summary = "Change own password")
+    @PostMapping("/{id}/change-password")
+    public ResponseEntity<SuccessResponse<String>> changePassword(@PathVariable Long id, @RequestBody ChangePasswordRequest request) {
+        userService.changePassword(id, request);
         return ResponseEntity.ok(SuccessResponse.<String>builder()
                 .status(200)
                 .title("Success")
                 .message("Password updated successfully")
                 .timestamp(LocalDateTime.now())
                 .build());
+    }
+
+    @Operation(summary = "Toggle 2FA for own account")
+    @PatchMapping("/{id}/toggle-2fa")
+    public ResponseEntity<SuccessResponse<Boolean>> toggle2FA(@PathVariable Long id) {
+        boolean newState = userService.toggle2FA(id);
+        return ResponseEntity.ok(SuccessResponse.<Boolean>builder()
+                .status(200)
+                .title("Success")
+                .message("2FA status updated")
+                .data(newState)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
+
+    @Operation(summary = "Upload Profile Image")
+    @PostMapping("/{id}/upload-image")
+    public ResponseEntity<SuccessResponse<String>> uploadProfileImage(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        try {
+            String imageUrl = userService.uploadProfileImage(id, file);
+            return ResponseEntity.ok(SuccessResponse.<String>builder()
+                    .status(200)
+                    .title("Success")
+                    .message("Profile image uploaded successfully")
+                    .data(imageUrl)
+                    .timestamp(LocalDateTime.now())
+                    .build());
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to upload image", e);
+        }
     }
 }
