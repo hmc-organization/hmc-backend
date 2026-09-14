@@ -20,7 +20,7 @@ jobs:
           fetch-depth: 0 # Nécessaire pour que SonarQube calcule la paternité du code et la dette technique
 
       # -------------------------------------------------------------
-      # 1. Analyse SAST avec SonarQube (Nouveau)
+      # 1. Analyse SAST avec SonarQube
       # -------------------------------------------------------------
       - name: Set up JDK 21
         uses: actions/setup-java@v4

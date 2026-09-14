@@ -36,6 +36,17 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleRuntimeException(RuntimeException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.BAD_REQUEST.value())
+                .title("Validation Error")
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<SuccessResponse<Void>> handleGenericErrors(Exception ex) {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
