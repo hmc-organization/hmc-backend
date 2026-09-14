@@ -22,9 +22,8 @@ public class UserDTO {
     private String password;
     private String lastAccess;
 
-    // --- ZEDNA HADO HNA ---
     private String profileImageUrl;
-    private boolean is2FaEnabled;
+    private Boolean is2FaEnabled;
 
     // Doctor Specific Fields
     private String specialty;
@@ -37,4 +36,6 @@ public class UserDTO {
     private LocalDate dateOfBirth;
     private String gender;
     private String address;
+
+    private String token; 
 }

@@ -104,8 +104,6 @@ public class UserController {
                 .build());
     }
 
-    // --- NEW SECURITY ENDPOINTS ---
-
     @Operation(summary = "Change own password")
     @PostMapping("/{id}/change-password")
     public ResponseEntity<SuccessResponse<String>> changePassword(@PathVariable Long id, @RequestBody ChangePasswordRequest request) {
@@ -146,5 +144,34 @@ public class UserController {
         } catch (IOException e) {
             throw new RuntimeException("Failed to upload image", e);
         }
+    }
+
+    @Operation(summary = "Remove Profile Image")
+    @DeleteMapping("/{id}/remove-image")
+    public ResponseEntity<SuccessResponse<Void>> removeProfileImage(@PathVariable Long id) {
+        try {
+            userService.removeProfileImage(id);
+            return ResponseEntity.ok(SuccessResponse.<Void>builder()
+                    .status(200)
+                    .title("Success")
+                    .message("Profile image removed from Cloudinary and DB successfully")
+                    .timestamp(LocalDateTime.now())
+                    .build());
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to delete image from Cloudinary", e);
+        }
+    }
+
+    @Operation(summary = "Update own profile (Restricted fields)")
+    @PutMapping("/{id}/profile")
+    public ResponseEntity<SuccessResponse<UserDTO>> updateProfile(@PathVariable Long id, @RequestBody UserDTO dto) {
+        UserDTO updated = userService.updateProfile(id, dto);
+        return ResponseEntity.ok(SuccessResponse.<UserDTO>builder()
+                .status(200)
+                .title("Updated")
+                .message("Profile updated successfully")
+                .data(updated)
+                .timestamp(LocalDateTime.now())
+                .build());
     }
 }
