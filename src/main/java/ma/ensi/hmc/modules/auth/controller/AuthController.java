@@ -101,4 +101,17 @@ public class AuthController {
                 .status(200).title("Success").message("Profile completed successfully!")
                 .data(authService.completeProfile(request, principal.getName())).build());
     }
+
+    @Operation(summary = "Verify 2FA code")
+    @PostMapping("/verify-2fa")
+    public ResponseEntity<SuccessResponse<AuthResponse>> verify2FA(@RequestBody Verify2FaRequest request) {
+        AuthResponse tokenResponse = authService.verify2FA(request);
+        return ResponseEntity.ok(SuccessResponse.<AuthResponse>builder()
+                .status(HttpStatus.OK.value())
+                .title("Success")
+                .message("2FA Verified successfully")
+                .data(tokenResponse)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
 }
