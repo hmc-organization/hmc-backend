@@ -28,6 +28,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.warrenstrange.googleauth.GoogleAuthenticator;
+import com.warrenstrange.googleauth.GoogleAuthenticatorKey;
+import com.warrenstrange.googleauth.GoogleAuthenticatorQRGenerator;
+import java.io.ByteArrayOutputStream;
+import java.util.Base64;
+import java.util.HashMap;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -277,12 +288,44 @@ public class UserService {
     }
 
     @Transactional
-    public boolean toggle2FA(Long id) {
+    public Map<String, Object> toggle2FA(Long id) {
         User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
-        boolean newState = user.getIs2faEnabled() == null || !user.getIs2faEnabled();
-        user.setIs2faEnabled(newState);
-        userRepository.save(user);
-        return newState;
+        boolean isCurrentlyEnabled = user.getIs2faEnabled() != null && user.getIs2faEnabled();
+
+        Map<String, Object> response = new HashMap<>();
+
+        if (isCurrentlyEnabled) {
+            user.setIs2faEnabled(false);
+            user.setTwoFactorSecret(null);
+            userRepository.save(user);
+            response.put("enabled", false);
+        } else {
+            GoogleAuthenticator gAuth = new GoogleAuthenticator();
+            GoogleAuthenticatorKey credentials = gAuth.createCredentials();
+            String secret = credentials.getKey();
+
+            user.setTwoFactorSecret(secret);
+            user.setIs2faEnabled(true);
+            userRepository.save(user);
+
+            String otpAuthUrl = GoogleAuthenticatorQRGenerator.getOtpAuthTotpURL("HMC System", user.getEmail(), credentials);
+
+            try {
+                QRCodeWriter qrCodeWriter = new QRCodeWriter();
+                BitMatrix bitMatrix = qrCodeWriter.encode(otpAuthUrl, BarcodeFormat.QR_CODE, 200, 200);
+
+                ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+                MatrixToImageWriter.writeToStream(bitMatrix, "PNG", outputStream);
+                String base64Image = Base64.getEncoder().encodeToString(outputStream.toByteArray());
+
+                response.put("enabled", true);
+                response.put("qrCode", "data:image/png;base64," + base64Image);
+                response.put("secret", secret);
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to generate QR Code", e);
+            }
+        }
+        return response;
     }
 
     @Transactional
