@@ -22,6 +22,9 @@ public class UserDTO {
     private String password;
     private String lastAccess;
 
+    private String profileImageUrl;
+    private Boolean is2FaEnabled;
+
     // Doctor Specific Fields
     private String specialty;
     private String licenseNumber;
@@ -33,4 +36,6 @@ public class UserDTO {
     private LocalDate dateOfBirth;
     private String gender;
     private String address;
+
+    private String token; 
 }

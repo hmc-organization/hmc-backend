@@ -4,10 +4,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
-import ma.ensi.hmc.modules.auth.dto.LoginRequest;
-import ma.ensi.hmc.modules.auth.dto.RegisterRequest;
-import ma.ensi.hmc.modules.auth.dto.GoogleLoginRequest;
-import ma.ensi.hmc.modules.auth.dto.CompleteProfileRequest;
+import ma.ensi.hmc.modules.auth.dto.*;
 import ma.ensi.hmc.modules.users.model.Patient;
 import ma.ensi.hmc.modules.users.model.Role;
 import ma.ensi.hmc.modules.users.model.Status;
@@ -21,7 +18,6 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import ma.ensi.hmc.modules.auth.dto.AuthResponse;
 import ma.ensi.hmc.core.security.JwtService;
 
 import jakarta.mail.MessagingException;
@@ -29,6 +25,8 @@ import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.UUID;
+
+import com.warrenstrange.googleauth.GoogleAuthenticator;
 
 @Service
 @RequiredArgsConstructor
@@ -76,14 +74,53 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new BadCredentialsException("Email ou mot de passe incorrect."));
+        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new BadCredentialsException("Email ou mot de passe incorrect.");
+        if (user == null || 
+            user.getStatus() != Status.ACTIVE || 
+            !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            
+            throw new BadCredentialsException("Bad credentials.");
         }
 
-        return AuthResponse.builder().token(jwtService.generateToken(user)).build();
+        if (user.getIs2faEnabled() != null && user.getIs2faEnabled()) {
+            return AuthResponse.builder()
+                    .is2FaRequired(true)
+                    .userId(user.getId())
+                    .token(null)
+                    .build();
+        }
+
+        return AuthResponse.builder()
+                .token(jwtService.generateToken(user))
+                .is2FaRequired(false)
+                .build();
+    }
+
+    public AuthResponse verify2FA(Verify2FaRequest request) {
+        User user = userRepository.findById(request.getUserId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (user.getTwoFactorSecret() == null) {
+            throw new RuntimeException("2FA is not configured for this account.");
+        }
+
+        try {
+            int verificationCode = Integer.parseInt(request.getCode().trim());
+            GoogleAuthenticator gAuth = new GoogleAuthenticator();
+            boolean isCodeValid = gAuth.authorize(user.getTwoFactorSecret(), verificationCode);
+
+            if (!isCodeValid) {
+                throw new RuntimeException("Invalid verification code.");
+            }
+
+            return AuthResponse.builder()
+                    .token(jwtService.generateToken(user))
+                    .is2FaRequired(false)
+                    .build();
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("Verification code must contain numbers only.");
+        }
     }
 
     public AuthResponse googleLogin(GoogleLoginRequest request) {
