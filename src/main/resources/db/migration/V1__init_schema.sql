@@ -41,6 +41,8 @@ CREATE TABLE users (
     status VARCHAR(50) DEFAULT 'ACTIVE',
     reset_password_token VARCHAR(255),
     token_expiration_date TIMESTAMP,
+    failed_login_attempts INT DEFAULT 0,
+    account_locked_until TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -247,7 +249,7 @@ INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provi
 (6, 'Youssef', 'Alaoui', 'patient@hmc.ma', '0600000006', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
 (7, 'Omar', 'Amrani', 'omar.amrani@hmc.ma', '0600000007', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, TRUE, 'PATIENT', 'ACTIVE'),
 (8, 'Nadia', 'El Mansouri', 'nadia.mansouri@hmc.ma', '0600000008', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'INACTIVE'),
 (10, 'Yassine', 'El Idrissi', 'yassine.idrissi@hmc.ma', '0600000010', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (11, 'Salma', 'Bennani', 'salma.bennani@hmc.ma', '0600000011', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (12, 'Google', 'Patient', 'google@hmc.ma', '0600000012', NULL, 'GOOGLE', NULL, FALSE, 'PATIENT', 'ACTIVE'),

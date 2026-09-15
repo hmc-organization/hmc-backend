@@ -2,6 +2,7 @@ package ma.ensi.hmc.modules.departments.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.PaginatedResponse;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
@@ -80,7 +81,7 @@ public class DepartmentController {
 
     @Operation(summary = "Create a new department")
     @PostMapping
-    public ResponseEntity<SuccessResponse<DepartmentDTO>> createDepartment(@RequestBody DepartmentDTO dto) {
+    public ResponseEntity<SuccessResponse<DepartmentDTO>> createDepartment(@Valid @RequestBody DepartmentDTO dto) {
         DepartmentDTO created = departmentService.createDepartment(dto);
 
         return ResponseEntity.ok(SuccessResponse.<DepartmentDTO>builder()
@@ -94,7 +95,7 @@ public class DepartmentController {
 
     @Operation(summary = "Update an existing department")
     @PutMapping("/{id}")
-    public ResponseEntity<SuccessResponse<DepartmentDTO>> updateDepartment(@PathVariable Long id, @RequestBody DepartmentDTO dto) {
+    public ResponseEntity<SuccessResponse<DepartmentDTO>> updateDepartment(@PathVariable Long id, @Valid @RequestBody DepartmentDTO dto) {
         DepartmentDTO updated = departmentService.updateDepartment(id, dto);
         return ResponseEntity.ok(SuccessResponse.<DepartmentDTO>builder()
                 .status(200)

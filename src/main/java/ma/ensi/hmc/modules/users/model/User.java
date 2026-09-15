@@ -3,6 +3,8 @@ package ma.ensi.hmc.modules.users.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "users")
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -49,5 +51,11 @@ public class User {
 
     private String resetPasswordToken;
 
-    private java.time.LocalDateTime tokenExpirationDate;
+    private LocalDateTime tokenExpirationDate;
+
+    @Column(name = "failed_login_attempts")
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "account_locked_until")
+    private LocalDateTime accountLockedUntil;
 }

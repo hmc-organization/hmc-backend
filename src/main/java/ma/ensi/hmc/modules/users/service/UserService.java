@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -50,8 +51,23 @@ public class UserService {
     private final InfrastructureService infrastructureService;
     private final PasswordEncoder passwordEncoder;
     private final Cloudinary cloudinary;
-    
     private final JwtService jwtService;
+
+    // 🛡️ IDOR Protection Security Check
+    private void validateUserAccess(Long targetId, Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Unauthorized: No principal found");
+        }
+        User currentUser = userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new RuntimeException("Current user not found"));
+
+        boolean isITManager = currentUser.getRole().name().equals("IT_MANAGER");
+        boolean isSelf = currentUser.getId().equals(targetId);
+
+        if (!isSelf && !isITManager) {
+            throw new RuntimeException("Access Denied: You cannot access or modify another user's data.");
+        }
+    }
 
     public Page<UserDTO> getAllUsers(String search, String role, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
@@ -71,7 +87,8 @@ public class UserService {
         return users.map(this::mapToDTO);
     }
 
-    public UserDTO getUserById(Long id) {
+    public UserDTO getUserById(Long id, Principal principal) {
+        validateUserAccess(id, principal);
         User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
         return mapToDTO(user);
     }
@@ -235,7 +252,6 @@ public class UserService {
             }
         }
 
-
         UserDTO resultDTO = mapToDTO(savedUser);
         String newToken = jwtService.generateToken(savedUser);
         resultDTO.setToken(newToken); 
@@ -244,7 +260,8 @@ public class UserService {
     }
 
     @Transactional
-    public UserDTO updateProfile(Long id, UserDTO dto) {
+    public UserDTO updateProfile(Long id, UserDTO dto, Principal principal) {
+        validateUserAccess(id, principal);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -278,7 +295,8 @@ public class UserService {
     }
 
     @Transactional
-    public void changePassword(Long id, ChangePasswordRequest request) {
+    public void changePassword(Long id, ChangePasswordRequest request, Principal principal) {
+        validateUserAccess(id, principal);
         User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) throw new RuntimeException("Current password is incorrect");
         if (!request.getNewPassword().equals(request.getConfirmPassword())) throw new RuntimeException("New passwords do not match");
@@ -288,7 +306,8 @@ public class UserService {
     }
 
     @Transactional
-    public Map<String, Object> toggle2FA(Long id) {
+    public Map<String, Object> toggle2FA(Long id, Principal principal) {
+        validateUserAccess(id, principal);
         User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
         boolean isCurrentlyEnabled = user.getIs2faEnabled() != null && user.getIs2faEnabled();
 
@@ -329,7 +348,8 @@ public class UserService {
     }
 
     @Transactional
-    public String uploadProfileImage(Long id, MultipartFile file) throws IOException {
+    public String uploadProfileImage(Long id, MultipartFile file, Principal principal) throws IOException {
+        validateUserAccess(id, principal);
         User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
 
         Map uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap(
@@ -343,7 +363,8 @@ public class UserService {
     }
 
     @Transactional
-    public void removeProfileImage(Long id) throws IOException {
+    public void removeProfileImage(Long id, Principal principal) throws IOException {
+        validateUserAccess(id, principal);
         User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
 
         if (user.getProfileImageUrl() != null) {
