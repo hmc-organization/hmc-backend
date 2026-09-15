@@ -53,7 +53,6 @@ public class UserService {
     private final Cloudinary cloudinary;
     private final JwtService jwtService;
 
-    // 🛡️ IDOR Protection Security Check
     private void validateUserAccess(Long targetId, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized: No principal found");

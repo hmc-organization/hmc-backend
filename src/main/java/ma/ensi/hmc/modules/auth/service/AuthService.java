@@ -182,7 +182,7 @@ public class AuthService {
                 newUser.setFirstName((String) payload.get("given_name"));
                 newUser.setLastName((String) payload.get("family_name"));
                 newUser.setAuthProvider("GOOGLE");
-                newUser.setProfileImageUrl((String) payload.get("picture"));
+                newUser.setProfileImageUrl(null);
                 newUser.setRole(Role.PATIENT);
                 newUser.setStatus(Status.ACTIVE);
                 newUser.setIs2faEnabled(false);
