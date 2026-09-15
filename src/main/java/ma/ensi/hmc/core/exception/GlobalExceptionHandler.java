@@ -57,4 +57,31 @@ public class GlobalExceptionHandler {
                 .build();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.FORBIDDEN.value())
+                .title("Access Denied")
+                .message("You do not have permission to access this resource.")
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleValidationExceptions(org.springframework.web.bind.MethodArgumentNotValidException ex) {
+        StringBuilder errorMessage = new StringBuilder("Validation error: ");
+        ex.getBindingResult().getFieldErrors().forEach(error ->
+                errorMessage.append(error.getField()).append(" (").append(error.getDefaultMessage()).append("). ")
+        );
+
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.BAD_REQUEST.value())
+                .title("Validation Error")
+                .message(errorMessage.toString().trim())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
 }

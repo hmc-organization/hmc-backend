@@ -18,6 +18,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ma.ensi.hmc.core.security.JwtService;
 
 import jakarta.mail.MessagingException;
@@ -43,6 +44,12 @@ public class AuthService {
 
     @Value("${app.cloudinary-logo-url}")
     private String cloudinaryLogoUrl;
+
+    @Value("${app.security.max-failed-attempts:5}")
+    private int maxFailedAttempts;
+
+    @Value("${app.security.lockout-duration-hours:1}")
+    private int lockoutDurationHours;
 
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -73,30 +80,49 @@ public class AuthService {
         return AuthResponse.builder().token(jwtService.generateToken(savedPatient)).build();
     }
 
+    @Transactional(noRollbackFor = {BadCredentialsException.class, RuntimeException.class})
     public AuthResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail()).orElse(null);
 
-        if (user == null || 
-            user.getStatus() != Status.ACTIVE || 
-            !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            
+        if (user == null || user.getStatus() != Status.ACTIVE) {
             throw new BadCredentialsException("Bad credentials.");
         }
 
-        if (user.getIs2faEnabled() != null && user.getIs2faEnabled()) {
-            return AuthResponse.builder()
-                    .is2FaRequired(true)
-                    .userId(user.getId())
-                    .token(null)
-                    .build();
+        if (user.getAccountLockedUntil() != null) {
+            if (user.getAccountLockedUntil().isAfter(LocalDateTime.now())) {
+                throw new RuntimeException("Account is locked due to multiple failed login attempts. Please try again after " + lockoutDurationHours + " hour(s).");
+            } else {
+                user.setFailedLoginAttempts(0);
+                user.setAccountLockedUntil(null);
+                userRepository.save(user);
+            }
         }
 
-        return AuthResponse.builder()
-                .token(jwtService.generateToken(user))
-                .is2FaRequired(false)
-                .build();
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            int attempts = user.getFailedLoginAttempts() + 1;
+            user.setFailedLoginAttempts(attempts);
+
+            if (attempts >= maxFailedAttempts) {
+                user.setAccountLockedUntil(LocalDateTime.now().plusHours(lockoutDurationHours));
+                userRepository.save(user);
+                throw new RuntimeException("Account locked due to " + maxFailedAttempts + " failed login attempts. Try again in " + lockoutDurationHours + " hour(s).");
+            }
+            userRepository.save(user);
+            throw new BadCredentialsException("Bad credentials. Attempt " + attempts + " of " + maxFailedAttempts + ".");
+        }
+
+        user.setFailedLoginAttempts(0);
+        user.setAccountLockedUntil(null);
+        userRepository.save(user);
+
+        if (user.getIs2faEnabled() != null && user.getIs2faEnabled()) {
+            return AuthResponse.builder().is2FaRequired(true).userId(user.getId()).token(null).build();
+        }
+
+        return AuthResponse.builder().token(jwtService.generateToken(user)).is2FaRequired(false).build();
     }
 
+    @Transactional(noRollbackFor = {RuntimeException.class})
     public AuthResponse verify2FA(Verify2FaRequest request) {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -105,19 +131,34 @@ public class AuthService {
             throw new RuntimeException("2FA is not configured for this account.");
         }
 
+        if (user.getAccountLockedUntil() != null && user.getAccountLockedUntil().isAfter(LocalDateTime.now())) {
+            throw new RuntimeException("Account is locked. Please try again after " + lockoutDurationHours + " hour(s).");
+        }
+
         try {
             int verificationCode = Integer.parseInt(request.getCode().trim());
             GoogleAuthenticator gAuth = new GoogleAuthenticator();
             boolean isCodeValid = gAuth.authorize(user.getTwoFactorSecret(), verificationCode);
 
             if (!isCodeValid) {
-                throw new RuntimeException("Invalid verification code.");
+                int attempts = user.getFailedLoginAttempts() + 1;
+                user.setFailedLoginAttempts(attempts);
+
+                if (attempts >= maxFailedAttempts) {
+                    user.setAccountLockedUntil(LocalDateTime.now().plusHours(lockoutDurationHours));
+                    userRepository.save(user);
+                    throw new RuntimeException("Account locked due to " + maxFailedAttempts + " failed 2FA attempts. Try again in " + lockoutDurationHours + " hour(s).");
+                }
+                userRepository.save(user);
+                throw new RuntimeException("Invalid verification code. Attempt " + attempts + " of " + maxFailedAttempts + ".");
             }
 
-            return AuthResponse.builder()
-                    .token(jwtService.generateToken(user))
-                    .is2FaRequired(false)
-                    .build();
+            user.setFailedLoginAttempts(0);
+            user.setAccountLockedUntil(null);
+            userRepository.save(user);
+
+            return AuthResponse.builder().token(jwtService.generateToken(user)).is2FaRequired(false).build();
+
         } catch (NumberFormatException e) {
             throw new RuntimeException("Verification code must contain numbers only.");
         }

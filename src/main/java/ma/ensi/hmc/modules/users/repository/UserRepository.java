@@ -1,6 +1,6 @@
 package ma.ensi.hmc.modules.users.repository;
 
-import ma.ensi.hmc.modules.users.model.Role; // 👈 Zid l-import dyal Role Enum
+import ma.ensi.hmc.modules.users.model.Role;
 import ma.ensi.hmc.modules.users.model.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
     boolean existsByPhone(String phone);
+    
+    Optional<User> findByResetPasswordToken(String resetPasswordToken);
 
     @Query("SELECT u FROM User u WHERE " +
             "LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
