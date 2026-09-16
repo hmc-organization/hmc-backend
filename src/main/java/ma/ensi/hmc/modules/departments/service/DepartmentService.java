@@ -2,9 +2,11 @@ package ma.ensi.hmc.modules.departments.service;
 
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.modules.departments.dto.DepartmentDTO;
+import ma.ensi.hmc.modules.departments.dto.DepartmentStatsDTO;
 import ma.ensi.hmc.modules.departments.model.Department;
 import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
 import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
+import ma.ensi.hmc.modules.infrastructure.repository.ConsultationRoomRepository;
 import ma.ensi.hmc.modules.users.model.Doctor;
 import ma.ensi.hmc.modules.users.model.DoctorGrade;
 import ma.ensi.hmc.modules.users.repository.DoctorRepository;
@@ -27,6 +29,7 @@ public class DepartmentService {
 
     private final DepartmentRepository departmentRepository;
     private final DoctorRepository doctorRepository;
+    private final ConsultationRoomRepository consultationRoomRepository;
 
     public Page<DepartmentDTO> getAllDepartments(String search, String status, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
@@ -45,6 +48,15 @@ public class DepartmentService {
         Department department = departmentRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Department not found"));
         return mapToDTO(department);
+    }
+
+    public DepartmentStatsDTO getStats() {
+        return DepartmentStatsDTO.builder()
+                .totalDepartments(departmentRepository.count())
+                .fullyActive(departmentRepository.countByStatus(DepartmentStatus.ACTIVE))
+                .incompleteOrLocked(departmentRepository.countByStatus(DepartmentStatus.INACTIVE))
+                .managedRooms(consultationRoomRepository.count())
+                .build();
     }
 
     public List<String> getAvailableGrades(String departmentName) {
@@ -119,11 +131,18 @@ public class DepartmentService {
     }
 
     private DepartmentDTO mapToDTO(Department department) {
+        long gradesFilled = doctorRepository.findByDepartment_Id(department.getId()).stream()
+                .map(Doctor::getGrade)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .count();
+
         return DepartmentDTO.builder()
                 .id(department.getId())
                 .name(department.getName())
                 .description(department.getDescription())
                 .status(department.getStatus() != null ? department.getStatus().toString() : null)
+                .gradesFilled((int) gradesFilled)
                 .build();
     }
 }

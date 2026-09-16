@@ -26,4 +26,6 @@ public class DepartmentDTO {
     private String description;
 
     private String status;
+
+    private Integer gradesFilled;
 }

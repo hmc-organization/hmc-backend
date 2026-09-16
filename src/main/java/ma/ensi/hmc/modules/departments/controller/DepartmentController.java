@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.PaginatedResponse;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.modules.departments.dto.DepartmentDTO;
+import ma.ensi.hmc.modules.departments.dto.DepartmentStatsDTO;
 import ma.ensi.hmc.modules.departments.service.DepartmentService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +50,19 @@ public class DepartmentController {
                 .title("Success")
                 .message("Departments fetched successfully")
                 .data(paginatedData)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
+
+    @Operation(summary = "Get department statistics (total, fully active, incomplete/locked, managed rooms)")
+    @GetMapping("/stats")
+    public ResponseEntity<SuccessResponse<DepartmentStatsDTO>> getStats() {
+        DepartmentStatsDTO stats = departmentService.getStats();
+        return ResponseEntity.ok(SuccessResponse.<DepartmentStatsDTO>builder()
+                .status(200)
+                .title("Success")
+                .message("Department statistics fetched successfully")
+                .data(stats)
                 .timestamp(LocalDateTime.now())
                 .build());
     }
