@@ -209,9 +209,14 @@ public class AuthService {
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public AuthResponse completeProfile(CompleteProfileRequest request, String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (patientRepository.existsByCin(request.getCin())) {
+            throw new RuntimeException("CIN is already in use!");
+        }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setPhone(request.getPhone());
@@ -225,8 +230,13 @@ public class AuthService {
     }
 
     public void forgotPassword(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Email not found in our database!"));
+        java.util.Optional<User> userOptional = userRepository.findByEmail(email);
+
+        if (userOptional.isEmpty()) {
+            return;
+        }
+
+        User user = userOptional.get();
 
         String resetToken = UUID.randomUUID().toString();
         user.setResetPasswordToken(resetToken);
