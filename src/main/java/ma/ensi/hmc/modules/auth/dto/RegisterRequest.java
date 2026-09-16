@@ -29,11 +29,9 @@ public class RegisterRequest {
     @Pattern(regexp = "^\\+?[0-9]{9,15}$", message = "Invalid phone number format")
     private String phone;
 
-    @NotNull(message = "Role is required")
-    private Role role;
+    private Role role = Role.PATIENT;
 
-    @NotNull(message = "Status is required")
-    private Status status;
+    private Status status = Status.ACTIVE;
 
     @Pattern(regexp = "^[A-Z0-9]{5,10}$", message = "Invalid CIN format")
     private String cin;

@@ -70,10 +70,10 @@ public class AuthService {
         patient.setEmail(request.getEmail() != null && !request.getEmail().trim().isEmpty() ? request.getEmail() : null);
         patient.setPhone(request.getPhone());
         patient.setPassword(passwordEncoder.encode(request.getPassword()));
-        
+
         patient.setRole(request.getRole() != null ? request.getRole() : Role.PATIENT);
         patient.setStatus(request.getStatus() != null ? request.getStatus() : Status.ACTIVE);
-        
+
         patient.setCin(request.getCin());
         patient.setDateOfBirth(request.getDateOfBirth());
         patient.setGender(request.getGender());
