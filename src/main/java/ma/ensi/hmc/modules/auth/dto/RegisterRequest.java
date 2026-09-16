@@ -19,9 +19,8 @@ public class RegisterRequest {
     @Pattern(regexp = "^[a-zA-ZÀ-ÿ\\s'-]+$", message = "Last name contains invalid characters")
     private String lastName;
 
-    @NotBlank(message = "Email is required")
     @Email(message = "Invalid email format")
-    private String email;
+    private String email; // Optional for patients
 
     @NotBlank(message = "Password is required")
     @Size(min = 8, message = "Password must be at least 8 characters long")
@@ -30,11 +29,9 @@ public class RegisterRequest {
     @Pattern(regexp = "^\\+?[0-9]{9,15}$", message = "Invalid phone number format")
     private String phone;
 
-    @NotNull(message = "Role is required")
-    private Role role;
+    private Role role = Role.PATIENT;
 
-    @NotNull(message = "Status is required")
-    private Status status;
+    private Status status = Status.ACTIVE;
 
     @Pattern(regexp = "^[A-Z0-9]{5,10}$", message = "Invalid CIN format")
     private String cin;

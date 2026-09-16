@@ -44,7 +44,11 @@ app:
     api-key: ${CLOUDINARY_API_KEY:your_api_key_here}
     api-secret: ${CLOUDINARY_API_SECRET:your_api_secret_here}
   security:
-    max-failed-attempts: ${SECURITY_MAX_FAILED_ATTEMPTS:5}
-    lockout-duration-hours: ${SECURITY_LOCKOUT_DURATION_HOURS:1}
-    rate-limit-requests: ${SECURITY_RATE_LIMIT_REQUESTS:150}
-    rate-limit-duration-hours: ${SECURITY_RATE_LIMIT_DURATION_HOURS:1}
+    max-failed-attempts: ${SECURITY_MAX_FAILED_ATTEMPTS:your_max_failed_attempts_here}
+    lockout-duration-hours: ${SECURITY_LOCKOUT_DURATION_HOURS:your_lockout_duration_hours_here}
+    rate-limit-requests: ${SECURITY_RATE_LIMIT_REQUESTS:your_rate_limit_requests_here}
+    rate-limit-duration-hours: ${SECURITY_RATE_LIMIT_DURATION_HOURS:your_rate_limit_duration_hours_here}
+
+jwt:
+  secret: ${JWT_SECRET:your_jwt_secret_here}
+  expiration: ${JWT_EXPIRATION:your_jwt_expiration_in_milliseconds_here}

@@ -52,8 +52,10 @@ public class AuthService {
     private int lockoutDurationHours;
 
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email is already in use!");
+        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
+            if (userRepository.existsByEmail(request.getEmail())) {
+                throw new RuntimeException("Email is already in use!");
+            }
         }
         if (request.getPhone() != null && userRepository.existsByPhone(request.getPhone())) {
             throw new RuntimeException("Phone number is already in use!");
@@ -65,11 +67,13 @@ public class AuthService {
         Patient patient = new Patient();
         patient.setFirstName(request.getFirstName());
         patient.setLastName(request.getLastName());
-        patient.setEmail(request.getEmail());
+        patient.setEmail(request.getEmail() != null && !request.getEmail().trim().isEmpty() ? request.getEmail() : null);
         patient.setPhone(request.getPhone());
         patient.setPassword(passwordEncoder.encode(request.getPassword()));
-        patient.setRole(Role.PATIENT);
-        patient.setStatus(Status.ACTIVE);
+
+        patient.setRole(request.getRole() != null ? request.getRole() : Role.PATIENT);
+        patient.setStatus(request.getStatus() != null ? request.getStatus() : Status.ACTIVE);
+
         patient.setCin(request.getCin());
         patient.setDateOfBirth(request.getDateOfBirth());
         patient.setGender(request.getGender());
@@ -82,7 +86,17 @@ public class AuthService {
 
     @Transactional(noRollbackFor = {BadCredentialsException.class, RuntimeException.class})
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
+        String identifier = request.getIdentifier().trim();
+        User user = null;
+
+        if (identifier.contains("@")) {
+            user = userRepository.findByEmail(identifier).orElse(null);
+        } else {
+            Patient patient = patientRepository.findByCin(identifier).orElse(null);
+            if (patient != null) {
+                user = userRepository.findById(patient.getId()).orElse(null);
+            }
+        }
 
         if (user == null || user.getStatus() != Status.ACTIVE) {
             throw new BadCredentialsException("Bad credentials.");
