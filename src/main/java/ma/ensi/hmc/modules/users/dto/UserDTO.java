@@ -24,7 +24,7 @@ public class UserDTO {
     private String lastName;
 
     @Email(message = "Invalid email format")
-    private String email;
+    private String email; // Optional for patients
 
     @Pattern(regexp = "^\\+?[0-9]{9,15}$", message = "Invalid phone number format")
     private String phone;
