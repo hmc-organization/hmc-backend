@@ -99,7 +99,10 @@ public class AuthService {
         }
 
         if (user == null || user.getStatus() != Status.ACTIVE) {
-            throw new BadCredentialsException("Bad credentials.");
+            if (!identifier.contains("@")) {
+                throw new BadCredentialsException("Invalid CIN. Note: Staff members must use their Email to log in.");
+            }
+            throw new BadCredentialsException("Invalid Email or Password.");
         }
 
         if (user.getAccountLockedUntil() != null) {
