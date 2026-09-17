@@ -19,24 +19,23 @@ public class ConsultationRoom {
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 
-    @ManyToOne
-    @JoinColumn(name = "block_id")
-    private Block block;
-
-    @Column(unique = true)
+    @Column(name = "room_code", unique = true, updatable = false, nullable = false)
     private String roomCode;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "room_type")
+    @Column(name = "room_type", nullable = false, updatable = false)
     private RoomType roomType;
+
+    private String name;
+
+    private Integer capacite;
 
     @ManyToOne
     @JoinColumn(name = "head_doctor_id")
     private Doctor headDoctor;
 
-    private String floor;
-
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private RoomStatus status;
 
     private String notes;
 }

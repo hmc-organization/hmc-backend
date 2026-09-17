@@ -36,6 +36,28 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleResourceNotFound(ResourceNotFoundException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.NOT_FOUND.value())
+                .title("Not Found")
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleConflict(ConflictException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.CONFLICT.value())
+                .title("Conflict")
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<SuccessResponse<Void>> handleRuntimeException(RuntimeException ex) {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()

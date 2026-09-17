@@ -16,6 +16,9 @@ public class Department {
     @Column(nullable = false, unique = true)
     private String name;
 
+    @Column(unique = true, length = 10)
+    private String code;
+
     private String description;
 
     @Enumerated(EnumType.STRING)
