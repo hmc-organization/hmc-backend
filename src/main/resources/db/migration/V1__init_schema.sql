@@ -241,7 +241,7 @@ CREATE TABLE security_audit_logs (
 
 -- 1. USERS
 INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provider, profile_image_url, is_2fa_enabled, role, status) VALUES
-(1, 'Marouan', 'Khabali', 'it.manager@hmc.ma', '0600000001', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_MANAGER', 'ACTIVE'),
+(1, 'Aymane', 'Mrabet', 'it.manager@hmc.ma', '0600000001', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_MANAGER', 'ACTIVE'),
 (2, 'Amina', 'Bennani', 'receptionist@hmc.ma', '0600000002', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'RECEPTIONIST', 'ACTIVE'),
 (3, 'Karim', 'Tazi', 'director@hmc.ma', '0600000003', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DIRECTOR', 'ACTIVE'),
 (4, 'Mehdi', 'Idrissi', 'it.dev@hmc.ma', '0600000004', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_DEV', 'ACTIVE'),

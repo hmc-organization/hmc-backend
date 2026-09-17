@@ -97,13 +97,19 @@ public class UserService {
         if (dto.getStatus() == null || dto.getStatus().trim().isEmpty()) {
             throw new RuntimeException("Status is required");
         }
-        if (userRepository.existsByEmail(dto.getEmail())) {
+
+        Role role = Role.valueOf(dto.getRole().toUpperCase());
+
+        if (role != Role.PATIENT && (dto.getEmail() == null || dto.getEmail().trim().isEmpty())) {
+            throw new RuntimeException("Email is required for staff accounts!");
+        }
+
+        String emailToSave = (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()) ? dto.getEmail() : null;
+        if (emailToSave != null && userRepository.existsByEmail(emailToSave)) {
             throw new RuntimeException("Email already exists!");
         }
 
-        Role role = Role.valueOf(dto.getRole().toUpperCase());
         User user;
-
         if (role == Role.DOCTOR) {
             if (dto.getLicenseNumber() != null && doctorRepository.existsByLicenseNumber(dto.getLicenseNumber())) {
                 throw new RuntimeException("License number already exists!");
@@ -140,7 +146,7 @@ public class UserService {
 
         user.setFirstName(dto.getFirstName());
         user.setLastName(dto.getLastName());
-        user.setEmail(dto.getEmail());
+        user.setEmail(emailToSave);
         user.setPhone(dto.getPhone());
         user.setRole(role);
         user.setStatus(Status.valueOf(dto.getStatus().toUpperCase()));
@@ -178,13 +184,20 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (dto.getEmail() != null && !dto.getEmail().equals(user.getEmail()) && userRepository.existsByEmail(dto.getEmail())) {
+        Role finalRole = dto.getRole() != null ? Role.valueOf(dto.getRole().toUpperCase()) : user.getRole();
+
+        if (finalRole != Role.PATIENT && (dto.getEmail() == null || dto.getEmail().trim().isEmpty())) {
+            throw new RuntimeException("Email is required for staff accounts!");
+        }
+
+        String emailToSave = (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()) ? dto.getEmail() : null;
+        if (emailToSave != null && !emailToSave.equals(user.getEmail()) && userRepository.existsByEmail(emailToSave)) {
             throw new RuntimeException("Email already exists!");
         }
 
         user.setFirstName(dto.getFirstName());
         user.setLastName(dto.getLastName());
-        user.setEmail(dto.getEmail());
+        user.setEmail(emailToSave);
         user.setPhone(dto.getPhone());
 
         if (dto.getProfileImageUrl() != null) {
