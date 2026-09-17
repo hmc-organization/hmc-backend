@@ -127,8 +127,11 @@ public class RoomService {
                                                        Doctor headDoctor, Integer capacite, String notes,
                                                        RoomStatus status) {
         String prefix = type == RoomType.CONSULTATION ? "CONS" : "URG";
-        long seq = roomRepository.countByDepartment_IdAndRoomType(department.getId(), type) + 1;
-        String roomCode = String.format("%s-%s-%02d", prefix, department.getCode(), seq);
+        int nextSeq = roomRepository.findByDepartment_IdAndRoomType(department.getId(), type).stream()
+                .mapToInt(r -> extractSequence(r.getRoomCode()))
+                .max()
+                .orElse(0) + 1;
+        String roomCode = String.format("%s-%s-%02d", prefix, department.getCode(), nextSeq);
 
         ConsultationRoom room = new ConsultationRoom();
         room.setDepartment(department);
@@ -278,6 +281,21 @@ public class RoomService {
         }
         bed.setStatus(status);
         return mapBedToDTO(bedRepository.save(bed));
+    }
+
+    private int extractSequence(String roomCode) {
+        if (roomCode == null) {
+            return 0;
+        }
+        int lastDash = roomCode.lastIndexOf('-');
+        if (lastDash == -1) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(roomCode.substring(lastDash + 1));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private ConsultationRoom findRoomOrThrow(Long id) {
