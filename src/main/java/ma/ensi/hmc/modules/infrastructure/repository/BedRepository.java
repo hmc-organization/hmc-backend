@@ -14,4 +14,6 @@ public interface BedRepository extends JpaRepository<Bed, Long> {
     List<Bed> findByRoom_IdOrderByIdAsc(Long roomId);
 
     long countByRoom_IdAndStatus(Long roomId, BedStatus status);
+
+    long countByStatus(BedStatus status);
 }

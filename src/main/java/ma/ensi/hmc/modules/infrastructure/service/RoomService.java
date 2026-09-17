@@ -155,6 +155,16 @@ public class RoomService {
         return saved;
     }
 
+    public RoomStatsDTO getStats() {
+        return RoomStatsDTO.builder()
+                .totalRooms(roomRepository.count())
+                .urgencyRooms(roomRepository.countByRoomType(RoomType.URGENCY))
+                .consultationRooms(roomRepository.countByRoomType(RoomType.CONSULTATION))
+                .totalBeds(bedRepository.count())
+                .availableBeds(bedRepository.countByStatus(BedStatus.AVAILABLE))
+                .build();
+    }
+
     public List<RoomResponseDTO> getRooms(Long departmentId, String type) {
         RoomType typeFilter = null;
         if (type != null && !type.isBlank()) {

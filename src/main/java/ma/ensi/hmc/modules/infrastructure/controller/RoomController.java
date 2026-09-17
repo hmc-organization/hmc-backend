@@ -7,6 +7,7 @@ import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.modules.infrastructure.dto.BedDTO;
 import ma.ensi.hmc.modules.infrastructure.dto.RoomCreateRequest;
 import ma.ensi.hmc.modules.infrastructure.dto.RoomResponseDTO;
+import ma.ensi.hmc.modules.infrastructure.dto.RoomStatsDTO;
 import ma.ensi.hmc.modules.infrastructure.dto.RoomUpdateRequest;
 import ma.ensi.hmc.modules.infrastructure.service.RoomService;
 import org.springframework.http.ResponseEntity;
@@ -50,6 +51,19 @@ public class RoomController {
                 .title("Success")
                 .message("Rooms fetched successfully")
                 .data(rooms)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
+
+    @Operation(summary = "Get room statistics (total/urgency/consultation rooms, total/available beds)")
+    @GetMapping("/stats")
+    public ResponseEntity<SuccessResponse<RoomStatsDTO>> getStats() {
+        RoomStatsDTO stats = roomService.getStats();
+        return ResponseEntity.ok(SuccessResponse.<RoomStatsDTO>builder()
+                .status(200)
+                .title("Success")
+                .message("Room statistics fetched successfully")
+                .data(stats)
                 .timestamp(LocalDateTime.now())
                 .build());
     }

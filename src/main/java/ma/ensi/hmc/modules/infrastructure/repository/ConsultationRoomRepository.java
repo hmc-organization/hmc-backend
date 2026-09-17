@@ -15,6 +15,8 @@ public interface ConsultationRoomRepository extends JpaRepository<ConsultationRo
 
     long countByDepartment_IdAndRoomType(Long departmentId, RoomType roomType);
 
+    long countByRoomType(RoomType roomType);
+
     List<ConsultationRoom> findByDepartment_Id(Long departmentId);
 
     @Query("SELECT r FROM ConsultationRoom r WHERE " +
