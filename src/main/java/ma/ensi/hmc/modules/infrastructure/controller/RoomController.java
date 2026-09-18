@@ -118,4 +118,17 @@ public class RoomController {
                 .timestamp(LocalDateTime.now())
                 .build());
     }
+
+    @Operation(summary = "Add a bed to an URGENCY room (rejected once the room's capacite is reached)")
+    @PostMapping("/{id}/beds")
+    public ResponseEntity<SuccessResponse<BedDTO>> addBed(@PathVariable Long id) {
+        BedDTO bed = roomService.addBed(id);
+        return ResponseEntity.ok(SuccessResponse.<BedDTO>builder()
+                .status(201)
+                .title("Created")
+                .message("Bed added successfully")
+                .data(bed)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
 }

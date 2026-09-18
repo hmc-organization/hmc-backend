@@ -270,6 +270,66 @@ public class RoomService {
     }
 
     @Transactional
+    public BedDTO addBed(Long roomId) {
+        ConsultationRoom room = findRoomOrThrow(roomId);
+
+        if (room.getRoomType() != RoomType.URGENCY) {
+            throw new RuntimeException("Beds can only be added to URGENCY rooms");
+        }
+        int capacite = room.getCapacite() != null ? room.getCapacite() : 0;
+        if (capacite <= 0) {
+            throw new RuntimeException("This room does not allow beds (capacite is 0)");
+        }
+
+        List<Bed> existing = bedRepository.findByRoom_IdOrderByIdAsc(roomId);
+        if (existing.size() >= capacite) {
+            throw new ConflictException("Cannot add bed: room capacity (" + capacite + ") already reached");
+        }
+
+        int nextSeq = existing.stream()
+                .mapToInt(b -> extractSequence(b.getBedCode()))
+                .max()
+                .orElse(0) + 1;
+
+        Bed bed = new Bed();
+        bed.setRoom(room);
+        bed.setBedCode(String.format("BED-%s-%02d", room.getRoomCode(), nextSeq));
+        bed.setStatus(BedStatus.AVAILABLE);
+        return mapBedToDTO(bedRepository.save(bed));
+    }
+
+    @Transactional
+    public BedDTO updateBed(Long bedId, BedUpdateRequest req) {
+        Bed bed = bedRepository.findById(bedId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bed not found"));
+
+        if (req.getBedCode() != null && !req.getBedCode().isBlank()) {
+            bed.setBedCode(req.getBedCode().trim());
+        }
+        if (req.getStatus() != null) {
+            BedStatus status;
+            try {
+                status = BedStatus.valueOf(req.getStatus().trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new RuntimeException("status must be AVAILABLE, OCCUPIED or RESERVED");
+            }
+            bed.setStatus(status);
+        }
+
+        return mapBedToDTO(bedRepository.save(bed));
+    }
+
+    @Transactional
+    public void deleteBed(Long bedId) {
+        Bed bed = bedRepository.findById(bedId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bed not found"));
+        if (bed.getStatus() == BedStatus.OCCUPIED || bed.getStatus() == BedStatus.RESERVED) {
+            throw new ConflictException("Cannot delete bed: it is " + bed.getStatus());
+        }
+        bedRepository.delete(bed);
+    }
+
+    @Transactional
     public BedDTO updateBedStatus(Long bedId, BedStatusUpdateRequest req) {
         Bed bed = bedRepository.findById(bedId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bed not found"));
