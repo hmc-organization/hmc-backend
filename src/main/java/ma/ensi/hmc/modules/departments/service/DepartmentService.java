@@ -149,11 +149,12 @@ public class DepartmentService {
     }
 
     private DepartmentDTO mapToDTO(Department department) {
-        long gradesFilled = doctorRepository.findByDepartment_Id(department.getId()).stream()
+        List<String> grades = doctorRepository.findByDepartment_Id(department.getId()).stream()
                 .map(Doctor::getGrade)
                 .filter(java.util.Objects::nonNull)
                 .distinct()
-                .count();
+                .map(DoctorGrade::getLabel)
+                .collect(Collectors.toList());
 
         return DepartmentDTO.builder()
                 .id(department.getId())
@@ -161,7 +162,7 @@ public class DepartmentService {
                 .code(department.getCode())
                 .description(department.getDescription())
                 .status(department.getStatus() != null ? department.getStatus().toString() : null)
-                .gradesFilled((int) gradesFilled)
+                .grades(grades)
                 .build();
     }
 }
