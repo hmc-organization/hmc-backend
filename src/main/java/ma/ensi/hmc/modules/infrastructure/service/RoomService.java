@@ -158,6 +158,12 @@ public class RoomService {
         return saved;
     }
 
+    public List<String> getUrgencyRoomNames() {
+        return java.util.Arrays.stream(UrgencyRoomName.values())
+                .map(UrgencyRoomName::getLabel)
+                .collect(Collectors.toList());
+    }
+
     public RoomStatsDTO getStats() {
         return RoomStatsDTO.builder()
                 .totalRooms(roomRepository.count())

@@ -55,6 +55,19 @@ public class RoomController {
                 .build());
     }
 
+    @Operation(summary = "List the allowed URGENCY room names (the fixed catalog the frontend should use instead of hardcoding it)")
+    @GetMapping("/urgency-room-names")
+    public ResponseEntity<SuccessResponse<List<String>>> getUrgencyRoomNames() {
+        List<String> names = roomService.getUrgencyRoomNames();
+        return ResponseEntity.ok(SuccessResponse.<List<String>>builder()
+                .status(200)
+                .title("Success")
+                .message("Urgency room names fetched successfully")
+                .data(names)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
+
     @Operation(summary = "Get room statistics (total/urgency/consultation rooms, total/available beds)")
     @GetMapping("/stats")
     public ResponseEntity<SuccessResponse<RoomStatsDTO>> getStats() {
