@@ -1,6 +1,7 @@
 -- ==============================================================================
 -- PROJECT: HMC System (Health Medical Connect - VisionX)
--- DATABASE: hmc_db (PostgreSQL) - SPRINT 2 (INFRA, GRADES, AUTH, PATIENT FLOW)
+-- DATABASE: hmc_db (PostgreSQL) - SPRINT 2 (SECURITY LOCKOUT + NO BLOCKS + FULL PATIENT FLOW)
+-- Adapted from teammate's latest security-fields version.
 -- ==============================================================================
 
 -- ==============================================================================
@@ -17,20 +18,20 @@ DROP TABLE IF EXISTS ai_triage CASCADE;
 DROP TABLE IF EXISTS appointments CASCADE;
 DROP TABLE IF EXISTS beds CASCADE;
 DROP TABLE IF EXISTS consultation_rooms CASCADE;
-DROP TABLE IF EXISTS blocks CASCADE;
+DROP TABLE IF EXISTS blocks CASCADE; -- kept for idempotency, no longer created below
 DROP TABLE IF EXISTS doctors CASCADE;
 DROP TABLE IF EXISTS patients CASCADE;
 DROP TABLE IF EXISTS departments CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
 -- ==============================================================================
--- 1. USERS (UPDATED: Google Auth, Profile Image, 2FA)
+-- 1. USERS (Google Auth, Profile Image, 2FA, Security Lockout)
 -- ==============================================================================
 CREATE TABLE users (
     id BIGSERIAL PRIMARY KEY,
     first_name VARCHAR(255) NOT NULL,
     last_name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
+    email VARCHAR(255) UNIQUE,
     phone VARCHAR(20),
     password VARCHAR(255), -- NULLABLE FOR GOOGLE USERS
     auth_provider VARCHAR(50) DEFAULT 'LOCAL', -- 'LOCAL' OR 'GOOGLE'
@@ -41,6 +42,8 @@ CREATE TABLE users (
     status VARCHAR(50) DEFAULT 'ACTIVE',
     reset_password_token VARCHAR(255),
     token_expiration_date TIMESTAMP,
+    failed_login_attempts INT DEFAULT 0,
+    account_locked_until TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -48,10 +51,11 @@ CREATE TABLE users (
 -- 2. DEPARTMENTS
 -- ==============================================================================
 CREATE TABLE departments (
-     id BIGSERIAL PRIMARY KEY,
-     name VARCHAR(100) UNIQUE NOT NULL,
-     description TEXT,
-     status VARCHAR(50) DEFAULT 'INACTIVE' -- STRICT BUSINESS RULE
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) UNIQUE NOT NULL,
+    code VARCHAR(10) UNIQUE, -- short code (e.g. 'C' for Cardiology), used to build room_code
+    description TEXT,
+    status VARCHAR(50) DEFAULT 'INACTIVE' -- STRICT BUSINESS RULE
 );
 
 -- ==============================================================================
@@ -74,66 +78,67 @@ CREATE TABLE doctors (
     department_id BIGINT,
     specialty VARCHAR(100) NOT NULL,
     license_number VARCHAR(50) UNIQUE NOT NULL,
-    doctor_grade VARCHAR(50) NOT NULL, -- 'INTERNE', 'RESIDENT', 'PROF_ASSISTANT', 'PROF_AGREGE', 'CHEF_DE_SERVICE'
+    doctor_grade VARCHAR(50) NOT NULL, -- 'INTERNE','RESIDENT','PROF_ASSISTANT','PROF_AGREGE','CHEF_DE_SERVICE'
     CONSTRAINT fk_doctor_user FOREIGN KEY (id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_doctor_department FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL,
-    CONSTRAINT unique_dept_grade UNIQUE (department_id, doctor_grade) -- 1 Grade TYPE per Department
+    CONSTRAINT unique_dept_grade UNIQUE (department_id, doctor_grade)
 );
 
 -- ==============================================================================
--- 5. BLOCKS (Transit Zone / Salle de Réveil for overflow)
--- ==============================================================================
-CREATE TABLE blocks (
-    id BIGSERIAL PRIMARY KEY,
-    department_id BIGINT NOT NULL,
-    name VARCHAR(100) NOT NULL,
-    transit_capacity INT DEFAULT 2, -- Maximum capacity of stretchers in corridors/recovery room
-    current_transit_count INT DEFAULT 0, -- Live count of patients waiting in block
-    status VARCHAR(50) DEFAULT 'ACTIVE',
-    CONSTRAINT fk_block_department FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE
-);
-
--- ==============================================================================
--- 6. CONSULTATION ROOMS (Separated by Room Type)
+-- 5. CONSULTATION ROOMS
+--    room_type = 'CONSULTATION' (routine visit, NO beds)
+--             or 'URGENCY'      (any urgency-care room: Salle d'urgence,
+--                                 Bloc Operatoire, Reanimation, Salle de
+--                                 Surveillance -- all modeled as URGENCY rooms,
+--                                 distinguished by `name` / `room_code`)
+--    NOTE: no more "blocks" table, no more "floor" column.
 -- ==============================================================================
 CREATE TABLE consultation_rooms (
     id BIGSERIAL PRIMARY KEY,
     department_id BIGINT NOT NULL,
-    block_id BIGINT, -- Linked to block if it's an URGENCY operation room
     room_code VARCHAR(20) UNIQUE NOT NULL,
-    room_type VARCHAR(50) NOT NULL, -- 'CONSULTATION' (No Beds) or 'URGENCY' (With Beds)
-    head_doctor_id BIGINT,
-    floor VARCHAR(50),
+    room_type VARCHAR(50) NOT NULL, -- 'CONSULTATION' or 'URGENCY'
+    name VARCHAR(100), -- e.g. 'Salle d''urgence', 'Bloc Operatoire', 'Reanimation', 'Salle de Surveillance'
+    capacite INT DEFAULT 0, -- 0 par defaut (0 pour CONSULTATION et pour 'Bloc Operatoire')
+    head_doctor_id BIGINT, -- nullable : une room peut ne pas avoir de medecin assigne
     status VARCHAR(50) DEFAULT 'ACTIVE',
     notes TEXT,
     CONSTRAINT fk_room_department FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE,
-    CONSTRAINT fk_room_block FOREIGN KEY (block_id) REFERENCES blocks(id) ON DELETE SET NULL,
     CONSTRAINT fk_room_doctor FOREIGN KEY (head_doctor_id) REFERENCES doctors(id) ON DELETE SET NULL
 );
 
 -- ==============================================================================
--- 7. BEDS (Strictly inside Urgency Rooms)
+-- 6. BEDS (only meaningful inside URGENCY rooms; represents any occupiable
+--    slot: bed, operating table, ICU bed, surveillance bed)
 -- ==============================================================================
 CREATE TABLE beds (
     id BIGSERIAL PRIMARY KEY,
     room_id BIGINT NOT NULL,
     bed_code VARCHAR(20) NOT NULL,
-    status VARCHAR(50) DEFAULT 'AVAILABLE', -- 'AVAILABLE', 'OCCUPIED', 'RESERVED'
+    status VARCHAR(50) DEFAULT 'AVAILABLE', -- 'AVAILABLE','OCCUPIED','RESERVED'
     CONSTRAINT fk_bed_room FOREIGN KEY (room_id) REFERENCES consultation_rooms(id) ON DELETE CASCADE
 );
 
 -- ==============================================================================
--- 8. APPOINTMENTS (Patient Flow Tracking added)
+-- 7. APPOINTMENTS (full urgency patient-flow tracking, no more active_block_id)
 -- ==============================================================================
 CREATE TABLE appointments (
     id BIGSERIAL PRIMARY KEY,
     patient_id BIGINT NOT NULL,
     department_id BIGINT NOT NULL,
     doctor_id BIGINT,
-    -- Location Tracking
-    current_stage VARCHAR(50) DEFAULT 'WAITING', -- 'WAITING', 'IN_BED', 'IN_SURGERY', 'IN_RECOVERY', 'DISCHARGED'
-    bed_id BIGINT,
-    active_block_id BIGINT, -- Where the patient is if in surgery/recovery
+
+    -- Location / flow tracking
+    current_stage VARCHAR(50) DEFAULT 'WAITING',
+    -- 'WAITING'            : en attente (pas encore de lit)
+    -- 'IN_URGENCY_ROOM'    : Chambre / Lit (Salle d'urgence)
+    -- 'IN_SURGERY'         : Bloc Operatoire
+    -- 'IN_ICU'             : Reanimation
+    -- 'IN_SURVEILLANCE'    : Salle de Surveillance
+    -- 'DISCHARGED'         : Sortie / Domicile (fin de parcours)
+    -- 'DECEASED'           : La Morgue (fin de parcours)
+    bed_id BIGINT, -- lit/emplacement actuel du patient (change a chaque transfert)
+
     appointment_date DATE NOT NULL,
     appointment_time TIME,
     is_reserve_slot BOOLEAN DEFAULT FALSE,
@@ -145,12 +150,11 @@ CREATE TABLE appointments (
     CONSTRAINT fk_appointment_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     CONSTRAINT fk_appointment_dept FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE,
     CONSTRAINT fk_appointment_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE SET NULL,
-    CONSTRAINT fk_appointment_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE SET NULL,
-    CONSTRAINT fk_appointment_block FOREIGN KEY (active_block_id) REFERENCES blocks(id) ON DELETE SET NULL
+    CONSTRAINT fk_appointment_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE SET NULL
 );
 
 -- ==============================================================================
--- 9-15. OTHER TABLES (Unchanged from your structure)
+-- 8. AI TRIAGE
 -- ==============================================================================
 CREATE TABLE ai_triage (
     id BIGSERIAL PRIMARY KEY,
@@ -161,6 +165,9 @@ CREATE TABLE ai_triage (
     CONSTRAINT fk_triage_appointment FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE
 );
 
+-- ==============================================================================
+-- 9-14. OTHER TABLES (unchanged)
+-- ==============================================================================
 CREATE TABLE medical_records (
     id BIGSERIAL PRIMARY KEY,
     patient_id BIGINT UNIQUE NOT NULL,
@@ -234,7 +241,7 @@ CREATE TABLE security_audit_logs (
 
 
 -- ==============================================================================
--- SEED DATA (MOCK DATA FOR SPRINT 2 - WITH ACTIVE/INACTIVE LOGIC & CORRECTED IDs)
+-- SEED DATA
 -- ==============================================================================
 
 -- 1. USERS
@@ -247,7 +254,7 @@ INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provi
 (6, 'Youssef', 'Alaoui', 'patient@hmc.ma', '0600000006', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
 (7, 'Omar', 'Amrani', 'omar.amrani@hmc.ma', '0600000007', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, TRUE, 'PATIENT', 'ACTIVE'),
 (8, 'Nadia', 'El Mansouri', 'nadia.mansouri@hmc.ma', '0600000008', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'INACTIVE'),
 (10, 'Yassine', 'El Idrissi', 'yassine.idrissi@hmc.ma', '0600000010', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (11, 'Salma', 'Bennani', 'salma.bennani@hmc.ma', '0600000011', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (12, 'Google', 'Patient', 'google@hmc.ma', '0600000012', NULL, 'GOOGLE', NULL, FALSE, 'PATIENT', 'ACTIVE'),
@@ -256,6 +263,7 @@ INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provi
 (15, 'Dr', 'Assistant', 'assistant@hmc.ma', '0600000015', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (16, 'Dr', 'Agrege', 'agrege@hmc.ma', '0600000016', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (17, 'Dr', 'Chef', 'chef@hmc.ma', '0600000017', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
+
 -- 2. PATIENTS (ONLY IDs of users who are PATIENT: 6, 7, 8, 9, 12)
 INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
 (6, 'AB123456', '1992-04-12', 'MALE', 'Tangier, Morocco'),
@@ -265,50 +273,57 @@ INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
 (12, 'AB999888', '1990-01-01', 'MALE', 'Google Address');
 
 -- 3. DEPARTMENTS (Cardiology ACTIVE, Dermatology INACTIVE)
-INSERT INTO departments (id, name, status) VALUES
-(1, 'Cardiology', 'ACTIVE'),
-(2, 'Dermatology', 'INACTIVE');
+INSERT INTO departments (id, name, code, status) VALUES
+(1, 'Cardiology', 'C', 'ACTIVE'),
+(2, 'Dermatology', 'D', 'INACTIVE');
 
 -- 4. DOCTORS (ONLY IDs of users who are DOCTOR: 5, 10, 11, 13, 14, 15, 16, 17)
 INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade) VALUES
--- Cardiology Doctors (Dept 1) - Fulfills 5 grades
+-- Cardiology Doctors (Dept 1) - Fulfills 5 grades -> department ACTIVE
 (13, 1, 'Cardiology', 'DOC-INT-01', 'INTERNE'),
 (14, 1, 'Cardiology', 'DOC-RES-01', 'RESIDENT'),
 (15, 1, 'Cardiology', 'DOC-ASS-01', 'PROF_ASSISTANT'),
 (16, 1, 'Cardiology', 'DOC-AGR-01', 'PROF_AGREGE'),
 (17, 1, 'Cardiology', 'DOC-CHE-01', 'CHEF_DE_SERVICE'),
--- Dermatology Doctors (Dept 2)
+-- Dermatology Doctors (Dept 2) - only 3/5 grades -> department stays INACTIVE
 (5, 2, 'Dermatology', 'DOC-DERM-01', 'INTERNE'),
 (10, 2, 'Dermatology', 'DOC-DERM-02', 'RESIDENT'),
 (11, 2, 'Dermatology', 'DOC-DERM-03', 'PROF_ASSISTANT');
 
--- 5. BLOCKS
-INSERT INTO blocks (id, department_id, name, transit_capacity) VALUES
-(1, 1, 'Bloc Opératoire Cardio', 4);
+-- 5. CONSULTATION ROOMS
+--    2 consultation rooms (no beds) + 4 urgency-family rooms, no more blocks
+--    capacite = 0 par defaut (0 pour Bloc Operatoire, qui n'a pas de lits)
+INSERT INTO consultation_rooms (id, department_id, room_code, room_type, name, capacite, head_doctor_id) VALUES
+(1, 1, 'CONS-C-01', 'CONSULTATION', 'Salle de Consultation 1', 0, 13),
+(2, 1, 'CONS-C-02', 'CONSULTATION', 'Salle de Consultation 2', 0, 14),
+(3, 1, 'URG-C-01',  'URGENCY', 'Salle d''urgence',      2, NULL),
+(4, 1, 'BLOC-C-01', 'URGENCY', 'Bloc Operatoire',       0, NULL),
+(5, 1, 'REA-C-01',  'URGENCY', 'Reanimation',           1, NULL),
+(6, 1, 'SURV-C-01', 'URGENCY', 'Salle de Surveillance', 1, NULL);
 
--- 6. CONSULTATION ROOMS (Assigned to valid Head Doctors)
-INSERT INTO consultation_rooms (id, department_id, block_id, room_code, room_type, head_doctor_id) VALUES
-(1, 1, NULL, 'CONS-C-01', 'CONSULTATION', 13),
-(2, 1, NULL, 'CONS-C-02', 'CONSULTATION', 14),
-(3, 1, 1, 'URG-C-01', 'URGENCY', 15),
-(4, 1, 1, 'URG-C-02', 'URGENCY', 16),
-(5, 1, 1, 'URG-C-03', 'URGENCY', 17),
-(6, 1, 1, 'URG-C-04', 'URGENCY', NULL);
+-- 6. BEDS
+INSERT INTO beds (id, room_id, bed_code, status) VALUES
+(1, 3, 'BED-URG-01', 'AVAILABLE'),
+(2, 3, 'BED-URG-02', 'OCCUPIED'),
+(3, 4, 'BED-BLOC-01', 'AVAILABLE'),
+(4, 5, 'BED-REA-01', 'OCCUPIED'),
+(5, 6, 'BED-SURV-01', 'AVAILABLE');
 
--- 7. BEDS
-INSERT INTO beds (room_id, bed_code, status) VALUES
-(3, 'BED-U1-01', 'AVAILABLE'),
-(4, 'BED-U2-01', 'OCCUPIED'),
-(5, 'BED-U3-01', 'AVAILABLE'),
-(6, 'BED-U4-01', 'AVAILABLE');
+-- 7. APPOINTMENTS
+--    patient 6: routine visit, waiting for AI batch slot
+--    patient 7: post-surgery, currently in Reanimation (bed 4), current_stage=IN_ICU
+INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, current_stage, appointment_date, appointment_time, is_reserve_slot, status, entered_symptoms) VALUES
+(6, 1, 13, NULL, 'WAITING', '2026-09-10', '10:00:00', FALSE, 'CONFIRMED', 'Routine check'),
+(7, 1, 17, 4, 'IN_ICU', CURRENT_DATE, NULL, TRUE, 'CONFIRMED', 'Urgency - After Surgery');
 
--- 8. APPOINTMENTS (Using correct Patient IDs and Doctor IDs)
-INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, active_block_id, current_stage, appointment_date, appointment_time, is_reserve_slot, status, entered_symptoms) VALUES
-                                                                                                                                                                                           (6, 1, 13, NULL, NULL, 'WAITING', '2026-09-10', '10:00:00', FALSE, 'CONFIRMED', 'Routine check'),                                                                                                                                                                                           (7, 1, 15, NULL, 1, 'IN_RECOVERY', CURRENT_DATE, NULL, TRUE, 'CONFIRMED', 'Urgency - After Surgery');
+-- 8. AI TRIAGE
+INSERT INTO ai_triage (appointment_id, urgency_score, priority_level) VALUES
+(2, 91, 'CRITICAL');
+
 -- RESET SEQUENCES
 SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));
 SELECT setval('departments_id_seq', COALESCE((SELECT MAX(id) FROM departments), 1));
-SELECT setval('blocks_id_seq', COALESCE((SELECT MAX(id) FROM blocks), 1));
 SELECT setval('consultation_rooms_id_seq', COALESCE((SELECT MAX(id) FROM consultation_rooms), 1));
 SELECT setval('beds_id_seq', COALESCE((SELECT MAX(id) FROM beds), 1));
 SELECT setval('appointments_id_seq', COALESCE((SELECT MAX(id) FROM appointments), 1));
+SELECT setval('ai_triage_id_seq', COALESCE((SELECT MAX(id) FROM ai_triage), 1));

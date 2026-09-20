@@ -2,10 +2,12 @@ package ma.ensi.hmc.modules.departments.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.PaginatedResponse;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.modules.departments.dto.DepartmentDTO;
+import ma.ensi.hmc.modules.departments.dto.DepartmentStatsDTO;
 import ma.ensi.hmc.modules.departments.service.DepartmentService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +54,19 @@ public class DepartmentController {
                 .build());
     }
 
+    @Operation(summary = "Get department statistics (total, fully active, incomplete/locked, managed rooms)")
+    @GetMapping("/stats")
+    public ResponseEntity<SuccessResponse<DepartmentStatsDTO>> getStats() {
+        DepartmentStatsDTO stats = departmentService.getStats();
+        return ResponseEntity.ok(SuccessResponse.<DepartmentStatsDTO>builder()
+                .status(200)
+                .title("Success")
+                .message("Department statistics fetched successfully")
+                .data(stats)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
+
     @Operation(summary = "Get a department by id")
     @GetMapping("/{id}")
     public ResponseEntity<SuccessResponse<DepartmentDTO>> getDepartmentById(@PathVariable Long id) {
@@ -80,7 +95,7 @@ public class DepartmentController {
 
     @Operation(summary = "Create a new department")
     @PostMapping
-    public ResponseEntity<SuccessResponse<DepartmentDTO>> createDepartment(@RequestBody DepartmentDTO dto) {
+    public ResponseEntity<SuccessResponse<DepartmentDTO>> createDepartment(@Valid @RequestBody DepartmentDTO dto) {
         DepartmentDTO created = departmentService.createDepartment(dto);
 
         return ResponseEntity.ok(SuccessResponse.<DepartmentDTO>builder()
@@ -94,7 +109,7 @@ public class DepartmentController {
 
     @Operation(summary = "Update an existing department")
     @PutMapping("/{id}")
-    public ResponseEntity<SuccessResponse<DepartmentDTO>> updateDepartment(@PathVariable Long id, @RequestBody DepartmentDTO dto) {
+    public ResponseEntity<SuccessResponse<DepartmentDTO>> updateDepartment(@PathVariable Long id, @Valid @RequestBody DepartmentDTO dto) {
         DepartmentDTO updated = departmentService.updateDepartment(id, dto);
         return ResponseEntity.ok(SuccessResponse.<DepartmentDTO>builder()
                 .status(200)

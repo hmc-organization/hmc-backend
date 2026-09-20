@@ -18,6 +18,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ma.ensi.hmc.core.security.JwtService;
 
 import jakarta.mail.MessagingException;
@@ -44,9 +45,17 @@ public class AuthService {
     @Value("${app.cloudinary-logo-url}")
     private String cloudinaryLogoUrl;
 
+    @Value("${app.security.max-failed-attempts:5}")
+    private int maxFailedAttempts;
+
+    @Value("${app.security.lockout-duration-hours:1}")
+    private int lockoutDurationHours;
+
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email is already in use!");
+        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
+            if (userRepository.existsByEmail(request.getEmail())) {
+                throw new RuntimeException("Email is already in use!");
+            }
         }
         if (request.getPhone() != null && userRepository.existsByPhone(request.getPhone())) {
             throw new RuntimeException("Phone number is already in use!");
@@ -58,11 +67,13 @@ public class AuthService {
         Patient patient = new Patient();
         patient.setFirstName(request.getFirstName());
         patient.setLastName(request.getLastName());
-        patient.setEmail(request.getEmail());
+        patient.setEmail(request.getEmail() != null && !request.getEmail().trim().isEmpty() ? request.getEmail() : null);
         patient.setPhone(request.getPhone());
         patient.setPassword(passwordEncoder.encode(request.getPassword()));
-        patient.setRole(Role.PATIENT);
-        patient.setStatus(Status.ACTIVE);
+
+        patient.setRole(request.getRole() != null ? request.getRole() : Role.PATIENT);
+        patient.setStatus(request.getStatus() != null ? request.getStatus() : Status.ACTIVE);
+
         patient.setCin(request.getCin());
         patient.setDateOfBirth(request.getDateOfBirth());
         patient.setGender(request.getGender());
@@ -73,30 +84,62 @@ public class AuthService {
         return AuthResponse.builder().token(jwtService.generateToken(savedPatient)).build();
     }
 
+    @Transactional(noRollbackFor = {BadCredentialsException.class, RuntimeException.class})
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
+        String identifier = request.getIdentifier().trim();
+        User user = null;
 
-        if (user == null || 
-            user.getStatus() != Status.ACTIVE || 
-            !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            
-            throw new BadCredentialsException("Bad credentials.");
+        if (identifier.contains("@")) {
+            user = userRepository.findByEmail(identifier).orElse(null);
+        } else {
+            Patient patient = patientRepository.findByCin(identifier).orElse(null);
+            if (patient != null) {
+                user = userRepository.findById(patient.getId()).orElse(null);
+            }
         }
+
+        if (user == null || user.getStatus() != Status.ACTIVE) {
+            if (!identifier.contains("@")) {
+                throw new BadCredentialsException("Invalid CIN. Note: Staff members must use their Email to log in.");
+            }
+            throw new BadCredentialsException("Invalid Email or Password.");
+        }
+
+        if (user.getAccountLockedUntil() != null) {
+            if (user.getAccountLockedUntil().isAfter(LocalDateTime.now())) {
+                throw new RuntimeException("Account is locked due to multiple failed login attempts. Please try again after " + lockoutDurationHours + " hour(s).");
+            } else {
+                user.setFailedLoginAttempts(0);
+                user.setAccountLockedUntil(null);
+                userRepository.save(user);
+            }
+        }
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            int attempts = user.getFailedLoginAttempts() + 1;
+            user.setFailedLoginAttempts(attempts);
+
+            if (attempts >= maxFailedAttempts) {
+                user.setAccountLockedUntil(LocalDateTime.now().plusHours(lockoutDurationHours));
+                userRepository.save(user);
+                throw new RuntimeException("Account locked due to " + maxFailedAttempts + " failed login attempts. Try again in " + lockoutDurationHours + " hour(s).");
+            }
+            userRepository.save(user);
+            throw new BadCredentialsException("Bad credentials. Attempt " + attempts + " of " + maxFailedAttempts + ".");
+        }
+
+        user.setFailedLoginAttempts(0);
+        user.setAccountLockedUntil(null);
+        userRepository.save(user);
 
         if (user.getIs2faEnabled() != null && user.getIs2faEnabled()) {
-            return AuthResponse.builder()
-                    .is2FaRequired(true)
-                    .userId(user.getId())
-                    .token(null)
-                    .build();
+            return AuthResponse.builder().is2FaRequired(true).userId(user.getId()).token(null).build();
         }
 
-        return AuthResponse.builder()
-                .token(jwtService.generateToken(user))
-                .is2FaRequired(false)
-                .build();
+        return AuthResponse.builder().token(jwtService.generateToken(user)).is2FaRequired(false).build();
     }
 
+    @Transactional(noRollbackFor = {RuntimeException.class})
     public AuthResponse verify2FA(Verify2FaRequest request) {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -105,19 +148,34 @@ public class AuthService {
             throw new RuntimeException("2FA is not configured for this account.");
         }
 
+        if (user.getAccountLockedUntil() != null && user.getAccountLockedUntil().isAfter(LocalDateTime.now())) {
+            throw new RuntimeException("Account is locked. Please try again after " + lockoutDurationHours + " hour(s).");
+        }
+
         try {
             int verificationCode = Integer.parseInt(request.getCode().trim());
             GoogleAuthenticator gAuth = new GoogleAuthenticator();
             boolean isCodeValid = gAuth.authorize(user.getTwoFactorSecret(), verificationCode);
 
             if (!isCodeValid) {
-                throw new RuntimeException("Invalid verification code.");
+                int attempts = user.getFailedLoginAttempts() + 1;
+                user.setFailedLoginAttempts(attempts);
+
+                if (attempts >= maxFailedAttempts) {
+                    user.setAccountLockedUntil(LocalDateTime.now().plusHours(lockoutDurationHours));
+                    userRepository.save(user);
+                    throw new RuntimeException("Account locked due to " + maxFailedAttempts + " failed 2FA attempts. Try again in " + lockoutDurationHours + " hour(s).");
+                }
+                userRepository.save(user);
+                throw new RuntimeException("Invalid verification code. Attempt " + attempts + " of " + maxFailedAttempts + ".");
             }
 
-            return AuthResponse.builder()
-                    .token(jwtService.generateToken(user))
-                    .is2FaRequired(false)
-                    .build();
+            user.setFailedLoginAttempts(0);
+            user.setAccountLockedUntil(null);
+            userRepository.save(user);
+
+            return AuthResponse.builder().token(jwtService.generateToken(user)).is2FaRequired(false).build();
+
         } catch (NumberFormatException e) {
             throw new RuntimeException("Verification code must contain numbers only.");
         }
@@ -141,7 +199,7 @@ public class AuthService {
                 newUser.setFirstName((String) payload.get("given_name"));
                 newUser.setLastName((String) payload.get("family_name"));
                 newUser.setAuthProvider("GOOGLE");
-                newUser.setProfileImageUrl((String) payload.get("picture"));
+                newUser.setProfileImageUrl(null);
                 newUser.setRole(Role.PATIENT);
                 newUser.setStatus(Status.ACTIVE);
                 newUser.setIs2faEnabled(false);
@@ -154,9 +212,14 @@ public class AuthService {
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public AuthResponse completeProfile(CompleteProfileRequest request, String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (patientRepository.existsByCin(request.getCin())) {
+            throw new RuntimeException("CIN is already in use!");
+        }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setPhone(request.getPhone());
@@ -170,8 +233,13 @@ public class AuthService {
     }
 
     public void forgotPassword(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Email not found in our database!"));
+        java.util.Optional<User> userOptional = userRepository.findByEmail(email);
+
+        if (userOptional.isEmpty()) {
+            return;
+        }
+
+        User user = userOptional.get();
 
         String resetToken = UUID.randomUUID().toString();
         user.setResetPasswordToken(resetToken);

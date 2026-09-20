@@ -2,9 +2,11 @@ package ma.ensi.hmc.modules.departments.service;
 
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.modules.departments.dto.DepartmentDTO;
+import ma.ensi.hmc.modules.departments.dto.DepartmentStatsDTO;
 import ma.ensi.hmc.modules.departments.model.Department;
 import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
 import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
+import ma.ensi.hmc.modules.infrastructure.repository.ConsultationRoomRepository;
 import ma.ensi.hmc.modules.users.model.Doctor;
 import ma.ensi.hmc.modules.users.model.DoctorGrade;
 import ma.ensi.hmc.modules.users.repository.DoctorRepository;
@@ -27,6 +29,7 @@ public class DepartmentService {
 
     private final DepartmentRepository departmentRepository;
     private final DoctorRepository doctorRepository;
+    private final ConsultationRoomRepository consultationRoomRepository;
 
     public Page<DepartmentDTO> getAllDepartments(String search, String status, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
@@ -45,6 +48,15 @@ public class DepartmentService {
         Department department = departmentRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Department not found"));
         return mapToDTO(department);
+    }
+
+    public DepartmentStatsDTO getStats() {
+        return DepartmentStatsDTO.builder()
+                .totalDepartments(departmentRepository.count())
+                .fullyActive(departmentRepository.countByStatus(DepartmentStatus.ACTIVE))
+                .incompleteOrLocked(departmentRepository.countByStatus(DepartmentStatus.INACTIVE))
+                .managedRooms(consultationRoomRepository.count())
+                .build();
     }
 
     public List<String> getAvailableGrades(String departmentName) {
@@ -73,8 +85,17 @@ public class DepartmentService {
             throw new RuntimeException("Department name already exists!");
         }
 
+        String code = dto.getCode() != null ? dto.getCode().trim().toUpperCase() : null;
+        if (code == null || code.isEmpty()) {
+            throw new RuntimeException("Department code is required");
+        }
+        if (departmentRepository.existsByCode(code)) {
+            throw new RuntimeException("Department code already exists!");
+        }
+
         Department department = new Department();
         department.setName(dto.getName());
+        department.setCode(code);
         department.setDescription(dto.getDescription());
         department.setStatus(DepartmentStatus.INACTIVE);
 
@@ -100,6 +121,15 @@ public class DepartmentService {
                 doctorRepository.save(doc);
             }
         }
+        if (dto.getCode() != null) {
+            String newCode = dto.getCode().trim().toUpperCase();
+            if (!newCode.equals(department.getCode())) {
+                if (departmentRepository.existsByCode(newCode)) {
+                    throw new RuntimeException("Department code already exists!");
+                }
+                department.setCode(newCode);
+            }
+        }
         if (dto.getDescription() != null) {
             department.setDescription(dto.getDescription());
         }
@@ -119,11 +149,20 @@ public class DepartmentService {
     }
 
     private DepartmentDTO mapToDTO(Department department) {
+        List<String> grades = doctorRepository.findByDepartment_Id(department.getId()).stream()
+                .map(Doctor::getGrade)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .map(DoctorGrade::getLabel)
+                .collect(Collectors.toList());
+
         return DepartmentDTO.builder()
                 .id(department.getId())
                 .name(department.getName())
+                .code(department.getCode())
                 .description(department.getDescription())
                 .status(department.getStatus() != null ? department.getStatus().toString() : null)
+                .grades(grades)
                 .build();
     }
 }

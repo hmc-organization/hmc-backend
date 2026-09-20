@@ -17,7 +17,9 @@ public class Bed {
     @JoinColumn(name = "room_id", nullable = false)
     private ConsultationRoom room;
 
+    @Column(name = "bed_code")
     private String bedCode;
 
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private BedStatus status;
 }

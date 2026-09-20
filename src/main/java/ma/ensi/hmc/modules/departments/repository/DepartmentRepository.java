@@ -15,7 +15,11 @@ import java.util.Optional;
 public interface DepartmentRepository extends JpaRepository<Department, Long> {
     boolean existsByName(String name);
 
+    boolean existsByCode(String code);
+
     Optional<Department> findByNameIgnoreCase(String name);
+
+    long countByStatus(DepartmentStatus status);
 
     @Query("SELECT d FROM Department d WHERE " +
             "(:status IS NULL OR d.status = :status) AND " +
