@@ -85,17 +85,8 @@ public class DepartmentService {
             throw new RuntimeException("Department name already exists!");
         }
 
-        String code = dto.getCode() != null ? dto.getCode().trim().toUpperCase() : null;
-        if (code == null || code.isEmpty()) {
-            throw new RuntimeException("Department code is required");
-        }
-        if (departmentRepository.existsByCode(code)) {
-            throw new RuntimeException("Department code already exists!");
-        }
-
         Department department = new Department();
         department.setName(dto.getName());
-        department.setCode(code);
         department.setDescription(dto.getDescription());
         department.setStatus(DepartmentStatus.INACTIVE);
 
@@ -119,15 +110,6 @@ public class DepartmentService {
             for (Doctor doc : doctors) {
                 doc.setSpecialty(dto.getName());
                 doctorRepository.save(doc);
-            }
-        }
-        if (dto.getCode() != null) {
-            String newCode = dto.getCode().trim().toUpperCase();
-            if (!newCode.equals(department.getCode())) {
-                if (departmentRepository.existsByCode(newCode)) {
-                    throw new RuntimeException("Department code already exists!");
-                }
-                department.setCode(newCode);
             }
         }
         if (dto.getDescription() != null) {
@@ -158,7 +140,6 @@ public class DepartmentService {
         return DepartmentDTO.builder()
                 .id(department.getId())
                 .name(department.getName())
-                .code(department.getCode())
                 .description(department.getDescription())
                 .status(department.getStatus() != null ? department.getStatus().toString() : null)
                 .gradesFilled((int) gradesFilled)
