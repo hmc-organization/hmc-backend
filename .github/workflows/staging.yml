@@ -1,14 +1,14 @@
-name: CI Staging Backend
+name: CI Staging Frontend
 
 on:
   push:
     branches:
-      - '**' # Scan automatique pour TOUTES les branches (features, fixes, etc.)
+      - "**" # Scan automatique pour TOUTES les branches
   pull_request:
     branches:
-      - staging # Validation par scan Trivy et SonarQube lors d'une PR vers staging
+      - staging # Validation lors d'une PR vers staging
   schedule:
-    - cron: '59 22 * * *' # Scan automatique nocturne à 23h59 (heure marocaine / UTC+1)
+    - cron: "59 22 * * *" # Scan automatique nocturne à 23h59 (UTC+1)
 
 jobs:
   build-and-push-staging:
@@ -17,29 +17,34 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Nécessaire pour que SonarQube calcule la paternité du code et la dette technique
+          fetch-depth: 0 # Nécessaire pour le calcul de paternité SonarQube
 
       # -------------------------------------------------------------
-      # 1. Analyse SAST avec SonarQube
+      # 1. Configuration Node.js et exécution des tests
       # -------------------------------------------------------------
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: maven
+          node-version: "20"
+          cache: "npm"
 
-      - name: Run SonarQube Analysis
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Run Tests with Coverage
+        run: npm test -- --watch=false --coverage
+
+      # -------------------------------------------------------------
+      # 2. Analyse SonarQube (Action Officielle pour JS/TS/Angular)
+      # -------------------------------------------------------------
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v3
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-        run: |
-          ./mvnw clean compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-            -Dsonar.host.url=${SONAR_HOST_URL} \
-            -Dsonar.token=${SONAR_TOKEN}
 
       # -------------------------------------------------------------
-      # 2. Authentification et Build Docker
+      # 3. Authentification et Build Docker Local
       # -------------------------------------------------------------
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -48,29 +53,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GH_PAT }}
 
-      # Build de l'image localement dans le runner pour autoriser le scan Trivy
       - name: Build Staging Image
         uses: docker/build-push-action@v5
         with:
           context: .
           load: true
-          tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
+          tags: ghcr.io/${{ github.repository_owner }}/hmc-frontend:staging
 
       # -------------------------------------------------------------
-      # 3. Analyse de sécurité des conteneurs avec Trivy
+      # 4. Analyse de sécurité des conteneurs avec Trivy
       # -------------------------------------------------------------
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: 'ghcr.io/${{ github.repository_owner }}/hmc-backend:staging'
-          format: 'table'
-          exit-code: '1'
+          image-ref: "ghcr.io/${{ github.repository_owner }}/hmc-frontend:staging"
+          format: "table"
+          exit-code: "1"
           ignore-unfixed: true
-          vuln-type: 'os,library'
-          severity: 'CRITICAL'
+          vuln-type: "os,library"
+          severity: "CRITICAL"
 
       # -------------------------------------------------------------
-      # 4. Push vers GHCR UNIQUEMENT lors d'un Push direct sur staging
+      # 5. Push vers GHCR UNIQUEMENT lors d'un Push direct sur staging
       # -------------------------------------------------------------
       - name: Push Staging Image
         if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
@@ -78,10 +82,10 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
+          tags: ghcr.io/${{ github.repository_owner }}/hmc-frontend:staging
 
       # -------------------------------------------------------------
-      # 5. Notification Slack
+      # 6. Notification Slack
       # -------------------------------------------------------------
       - name: Slack Notification
         uses: 8398a7/action-slack@v3
