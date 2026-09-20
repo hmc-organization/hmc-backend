@@ -8,7 +8,7 @@ on:
     branches:
       - staging # Validation par scan Trivy et SonarQube lors d'une PR vers staging
   schedule:
-    - cron: '59 22 * * *' # Scan automatique nocturne à 23h59 (heure marocaine / UTC+1)
+    - cron: '59 22 * * *' # Scan automatique nocturne ï¿½ 23h59 (heure marocaine / UTC+1)
 
 jobs:
   build-and-push-staging:
@@ -17,7 +17,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Nécessaire pour que SonarQube calcule la paternité du code et la dette technique
+          fetch-depth: 0 # Nï¿½cessaire pour que SonarQube calcule la paternitï¿½ du code et la dette technique
 
       # -------------------------------------------------------------
       # 1. Analyse SAST avec SonarQube (Nouveau)
@@ -57,7 +57,7 @@ jobs:
           tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
 
       # -------------------------------------------------------------
-      # 3. Analyse de sécurité des conteneurs avec Trivy
+      # 3. Analyse de sï¿½curitï¿½ des conteneurs avec Trivy
       # -------------------------------------------------------------
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master

@@ -36,6 +36,39 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleResourceNotFound(ResourceNotFoundException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.NOT_FOUND.value())
+                .title("Not Found")
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleConflict(ConflictException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.CONFLICT.value())
+                .title("Conflict")
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleRuntimeException(RuntimeException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.BAD_REQUEST.value())
+                .title("Validation Error")
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<SuccessResponse<Void>> handleGenericErrors(Exception ex) {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
@@ -45,5 +78,32 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+    }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.FORBIDDEN.value())
+                .title("Access Denied")
+                .message("You do not have permission to access this resource.")
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleValidationExceptions(org.springframework.web.bind.MethodArgumentNotValidException ex) {
+        StringBuilder errorMessage = new StringBuilder("Validation error: ");
+        ex.getBindingResult().getFieldErrors().forEach(error ->
+                errorMessage.append(error.getField()).append(" (").append(error.getDefaultMessage()).append("). ")
+        );
+
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.BAD_REQUEST.value())
+                .title("Validation Error")
+                .message(errorMessage.toString().trim())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 }

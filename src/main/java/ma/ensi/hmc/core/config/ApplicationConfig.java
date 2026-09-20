@@ -25,12 +25,25 @@ public class ApplicationConfig {
 
     @Bean
     public UserDetailsService userDetailsService() {
-        return username -> {
-            ma.ensi.hmc.modules.users.model.User user = userRepository.findByEmail(username)
-                    .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return identifier -> {
+            ma.ensi.hmc.modules.users.model.User user;
+            
+            if (identifier.contains("@")) {
+                user = userRepository.findByEmail(identifier)
+                        .orElseThrow(() -> new UsernameNotFoundException("User not found by email: " + identifier));
+            } else {
+                try {
+                    Long id = Long.valueOf(identifier);
+                    user = userRepository.findById(id)
+                            .orElseThrow(() -> new UsernameNotFoundException("User not found by ID: " + id));
+                } catch (NumberFormatException e) {
+                    throw new UsernameNotFoundException("Invalid identifier format: " + identifier);
+                }
+            }
+
             return new org.springframework.security.core.userdetails.User(
-                    user.getEmail(),
-                    user.getPassword(),
+                    user.getEmail() != null ? user.getEmail() : user.getId().toString(),
+                    user.getPassword() != null ? user.getPassword() : "",
                     Collections.singletonList(new SimpleGrantedAuthority(user.getRole().name()))
             );
         };
