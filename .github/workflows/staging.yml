@@ -1,14 +1,14 @@
-name: CI Staging Frontend
+name: CI Staging Backend
 
 on:
   push:
     branches:
-      - "**" # Scan automatique pour TOUTES les branches
+      - '**'
   pull_request:
     branches:
-      - staging # Validation lors d'une PR vers staging
+      - staging
   schedule:
-    - cron: "59 22 * * *" # Scan automatique nocturne à 23h59 (UTC+1)
+    - cron: '59 22 * * *'
 
 jobs:
   build-and-push-staging:
@@ -17,34 +17,32 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Nécessaire pour le calcul de paternité SonarQube
+          fetch-depth: 0
 
       # -------------------------------------------------------------
-      # 1. Configuration Node.js et exécution des tests
+      # 1. Configuration Java 21 et exécution des tests Maven
       # -------------------------------------------------------------
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
-          node-version: "20"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci --legacy-peer-deps
-
-      - name: Run Tests with Coverage
-        run: npm test -- --watch=false --coverage
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
 
       # -------------------------------------------------------------
-      # 2. Analyse SonarQube (Action Officielle pour JS/TS/Angular)
+      # 2. Tests + Analyse SonarQube via Maven
       # -------------------------------------------------------------
-      - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v3
+      - name: Run Tests and SonarQube Analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          ./mvnw clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            -Dsonar.host.url=${SONAR_HOST_URL} \
+            -Dsonar.token=${SONAR_TOKEN}
 
       # -------------------------------------------------------------
-      # 3. Authentification et Build Docker Local
+      # 3. Authentification et Build Docker
       # -------------------------------------------------------------
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -58,20 +56,20 @@ jobs:
         with:
           context: .
           load: true
-          tags: ghcr.io/${{ github.repository_owner }}/hmc-frontend:staging
+          tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
 
       # -------------------------------------------------------------
-      # 4. Analyse de sécurité des conteneurs avec Trivy
+      # 4. Scan de sécurité Trivy
       # -------------------------------------------------------------
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: "ghcr.io/${{ github.repository_owner }}/hmc-frontend:staging"
-          format: "table"
-          exit-code: "1"
+          image-ref: 'ghcr.io/${{ github.repository_owner }}/hmc-backend:staging'
+          format: 'table'
+          exit-code: '1'
           ignore-unfixed: true
-          vuln-type: "os,library"
-          severity: "CRITICAL"
+          vuln-type: 'os,library'
+          severity: 'CRITICAL'
 
       # -------------------------------------------------------------
       # 5. Push vers GHCR UNIQUEMENT lors d'un Push direct sur staging
@@ -82,7 +80,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/hmc-frontend:staging
+          tags: ghcr.io/${{ github.repository_owner }}/hmc-backend:staging
 
       # -------------------------------------------------------------
       # 6. Notification Slack
