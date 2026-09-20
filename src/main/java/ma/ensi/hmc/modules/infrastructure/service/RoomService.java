@@ -55,9 +55,6 @@ public class RoomService {
         }
         Department department = departmentRepository.findById(req.getDepartmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
-        if (department.getCode() == null || department.getCode().isBlank()) {
-            throw new RuntimeException("Department has no code configured; cannot generate a room code");
-        }
 
         RoomType type;
         try {
@@ -131,7 +128,7 @@ public class RoomService {
                 .mapToInt(r -> extractSequence(r.getRoomCode()))
                 .max()
                 .orElse(0) + 1;
-        String roomCode = String.format("%s-%s-%02d", prefix, department.getCode(), nextSeq);
+        String roomCode = String.format("%s-%d-%02d", prefix, department.getId(), nextSeq);
 
         ConsultationRoom room = new ConsultationRoom();
         room.setDepartment(department);

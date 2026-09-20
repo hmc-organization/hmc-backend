@@ -53,7 +53,6 @@ CREATE TABLE users (
 CREATE TABLE departments (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) UNIQUE NOT NULL,
-    code VARCHAR(10) UNIQUE, -- short code (e.g. 'C' for Cardiology), used to build room_code
     description TEXT,
     status VARCHAR(50) DEFAULT 'INACTIVE' -- STRICT BUSINESS RULE
 );
@@ -273,9 +272,9 @@ INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
 (12, 'AB999888', '1990-01-01', 'MALE', 'Google Address');
 
 -- 3. DEPARTMENTS (Cardiology ACTIVE, Dermatology INACTIVE)
-INSERT INTO departments (id, name, code, status) VALUES
-(1, 'Cardiology', 'C', 'ACTIVE'),
-(2, 'Dermatology', 'D', 'INACTIVE');
+INSERT INTO departments (id, name, status) VALUES
+(1, 'Cardiology', 'ACTIVE'),
+(2, 'Dermatology', 'INACTIVE');
 
 -- 4. DOCTORS (ONLY IDs of users who are DOCTOR: 5, 10, 11, 13, 14, 15, 16, 17)
 INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade) VALUES
@@ -294,12 +293,12 @@ INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade)
 --    2 consultation rooms (no beds) + 4 urgency-family rooms, no more blocks
 --    capacite = 0 par defaut (0 pour Bloc Operatoire, qui n'a pas de lits)
 INSERT INTO consultation_rooms (id, department_id, room_code, room_type, name, capacite, head_doctor_id) VALUES
-(1, 1, 'CONS-C-01', 'CONSULTATION', 'Salle de Consultation 1', 0, 13),
-(2, 1, 'CONS-C-02', 'CONSULTATION', 'Salle de Consultation 2', 0, 14),
-(3, 1, 'URG-C-01',  'URGENCY', 'Salle d''urgence',      2, NULL),
-(4, 1, 'BLOC-C-01', 'URGENCY', 'Bloc Operatoire',       0, NULL),
-(5, 1, 'REA-C-01',  'URGENCY', 'Reanimation',           1, NULL),
-(6, 1, 'SURV-C-01', 'URGENCY', 'Salle de Surveillance', 1, NULL);
+(1, 1, 'CONS-1-01', 'CONSULTATION', 'Salle de Consultation 1', 0, 13),
+(2, 1, 'CONS-1-02', 'CONSULTATION', 'Salle de Consultation 2', 0, 14),
+(3, 1, 'URG-1-01',  'URGENCY', 'Salle d''urgence',      2, NULL),
+(4, 1, 'URG-1-02',  'URGENCY', 'Bloc Operatoire',       0, NULL),
+(5, 1, 'URG-1-03',  'URGENCY', 'Reanimation',           1, NULL),
+(6, 1, 'URG-1-04',  'URGENCY', 'Salle de Surveillance', 1, NULL);
 
 -- 6. BEDS
 INSERT INTO beds (id, room_id, bed_code, status) VALUES
