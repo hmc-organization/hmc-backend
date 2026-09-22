@@ -20,6 +20,8 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+    out-of-order: true
+    validate-on-migrate: false
 
   mail:
     host: smtp.gmail.com
@@ -52,3 +54,7 @@ app:
 jwt:
   secret: ${JWT_SECRET:your_jwt_secret_here}
   expiration: ${JWT_EXPIRATION:your_jwt_expiration_in_milliseconds_here}
+
+callmebot:
+  whatsapp:
+    apikey: ${CALLMEBOT_API_KEY:your_api_key_here}

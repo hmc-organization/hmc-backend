@@ -1,4 +1,3 @@
-// File: NotificationManager.java
 package ma.ensi.hmc.modules.notifications.service;
 
 import lombok.RequiredArgsConstructor;
@@ -24,14 +23,16 @@ public class NotificationManager {
         senders.forEach(sender -> {
             if (sender.supports("IN_APP") && prefs.isInAppEnabled()) {
                 sender.send(user, title, message, type);
-            }
-            if (sender.supports("SMS") && prefs.isSmsEnabled()) {
+            } 
+            else if (sender.supports("EMAIL") && prefs.isEmailEnabled()) {
+                sender.send(user, title, message, type);
+            } 
+            else if (sender.supports("SMS") && prefs.isSmsEnabled()) {
+                sender.send(user, title, message, type);
+            } 
+            else if (sender.supports("WHATSAPP") && prefs.isWhatsappEnabled()) {
                 sender.send(user, title, message, type);
             }
-            if (sender.supports("EMAIL") && prefs.isEmailEnabled()) {
-                sender.send(user, title, message, type);
-            }
-            // WhatsApp can be added here
         });
     }
 }
