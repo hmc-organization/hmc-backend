@@ -322,10 +322,10 @@ INSERT INTO ai_triage (appointment_id, urgency_score, priority_level) VALUES
 (2, 91, 'CRITICAL');
 
 -- 9. NOTIFICATIONS PREFERENCES SEED DATA
--- Defaulting Patient 6 (Youssef Alaoui) to receive everything so you can test it directly
-INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled, whatsapp_enabled) VALUES
-(6, TRUE, TRUE, TRUE, TRUE),
-(7, TRUE, TRUE, FALSE, FALSE);
+INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled, whatsapp_enabled)
+SELECT id, TRUE, TRUE, FALSE, FALSE 
+FROM users 
+WHERE id NOT IN (SELECT user_id FROM notification_preferences);
 
 -- 10. NOTIFICATIONS SEED DATA
 INSERT INTO notifications (user_id, title, message, type, is_read, created_at) VALUES
