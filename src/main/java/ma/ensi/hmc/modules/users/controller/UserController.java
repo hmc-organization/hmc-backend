@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.core.dto.api.PaginatedResponse;
 import ma.ensi.hmc.modules.users.dto.ChangePasswordRequest;
+import ma.ensi.hmc.modules.users.dto.PatientRegistrationRequest;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.service.UserService;
 import org.springframework.data.domain.Page;
@@ -49,6 +50,45 @@ public class UserController {
         return ResponseEntity.ok(SuccessResponse.<PaginatedResponse<UserDTO>>builder()
                 .status(200).title("Success").message("Users fetched successfully")
                 .data(paginatedData).timestamp(LocalDateTime.now()).build());
+    }
+
+    @Operation(summary = "List patients for clinical intake")
+    @GetMapping("/patients")
+    @PreAuthorize("hasAnyAuthority('DOCTOR', 'RECEPTIONIST')")
+    public ResponseEntity<SuccessResponse<PaginatedResponse<UserDTO>>> getPatients(
+        @RequestParam(defaultValue = "") String search,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size) {
+    Page<UserDTO> patientsPage = userService.getAllUsers(search, "PATIENT", page, size);
+    PaginatedResponse<UserDTO> paginatedData = PaginatedResponse.<UserDTO>builder()
+        .items(patientsPage.getContent())
+        .currentPage(patientsPage.getNumber())
+        .pageSize(patientsPage.getSize())
+        .totalElements(patientsPage.getTotalElements())
+        .totalPages(patientsPage.getTotalPages())
+        .build();
+    return ResponseEntity.ok(SuccessResponse.<PaginatedResponse<UserDTO>>builder()
+        .status(200).title("Success").message("Patients fetched successfully")
+        .data(paginatedData).timestamp(LocalDateTime.now()).build());
+    }
+
+    @Operation(summary = "Register a patient at reception")
+    @PostMapping("/patients")
+    @PreAuthorize("hasAnyAuthority('DOCTOR', 'RECEPTIONIST')")
+    public ResponseEntity<SuccessResponse<UserDTO>> createPatient(@Valid @RequestBody PatientRegistrationRequest request) {
+    return ResponseEntity.status(201).body(SuccessResponse.<UserDTO>builder()
+        .status(201).title("Created").message("Patient registered successfully")
+        .data(userService.createPatient(request)).timestamp(LocalDateTime.now()).build());
+    }
+
+    @Operation(summary = "Update a patient at reception")
+    @PutMapping("/patients/{id}")
+    @PreAuthorize("hasAnyAuthority('DOCTOR', 'RECEPTIONIST')")
+    public ResponseEntity<SuccessResponse<UserDTO>> updatePatient(
+            @PathVariable Long id, @Valid @RequestBody PatientRegistrationRequest request) {
+        return ResponseEntity.ok(SuccessResponse.<UserDTO>builder()
+                .status(200).title("Updated").message("Patient updated successfully")
+                .data(userService.updatePatient(id, request)).timestamp(LocalDateTime.now()).build());
     }
 
     @Operation(summary = "Get user by ID (Protected against IDOR)")
