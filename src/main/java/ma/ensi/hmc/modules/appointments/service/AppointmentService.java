@@ -6,6 +6,7 @@ import ma.ensi.hmc.modules.appointments.dto.AppointmentCreateRequest;
 import ma.ensi.hmc.modules.appointments.dto.AppointmentResponseDTO;
 import ma.ensi.hmc.modules.appointments.dto.AvailableDoctorDTO;
 import ma.ensi.hmc.modules.appointments.dto.AvailableSlotDTO;
+import ma.ensi.hmc.modules.appointments.dto.MonthlyVisitDTO;
 import ma.ensi.hmc.modules.appointments.model.Appointment;
 import ma.ensi.hmc.modules.appointments.model.AppointmentStatus;
 import ma.ensi.hmc.modules.appointments.model.AppointmentType;
@@ -26,8 +27,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -199,6 +204,54 @@ public class AppointmentService {
             throw new ResourceNotFoundException("Appointment not found");
         }
         return mapToDTO(appointment);
+    }
+
+    public AppointmentResponseDTO getNextAppointment(String patientEmail) {
+        Patient patient = getPatientByEmail(patientEmail);
+        LocalDate today = LocalDate.now();
+        LocalTime now = LocalTime.now();
+
+        return appointmentRepository
+                .findByPatient_IdAndAppointmentDateGreaterThanEqualAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(
+                        patient.getId(), today, AppointmentStatus.CANCELLED)
+                .stream()
+                .filter(a -> !a.getAppointmentDate().isEqual(today)
+                        || a.getAppointmentTime() == null
+                        || !a.getAppointmentTime().isBefore(now))
+                .findFirst()
+                .map(this::mapToDTO)
+                .orElse(null);
+    }
+
+    public List<AppointmentResponseDTO> getRecentAppointments(String patientEmail, int limit) {
+        Patient patient = getPatientByEmail(patientEmail);
+        return appointmentRepository.findByPatient_IdOrderByAppointmentDateDescAppointmentTimeDesc(patient.getId()).stream()
+                .limit(limit)
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    public List<MonthlyVisitDTO> getVisitsLast12Months(String patientEmail) {
+        Patient patient = getPatientByEmail(patientEmail);
+        LocalDate today = LocalDate.now();
+        LocalDate start = today.minusMonths(11).withDayOfMonth(1);
+
+        Map<YearMonth, Long> counts = appointmentRepository
+                .findByPatient_IdAndAppointmentDateBetweenAndStatusNot(patient.getId(), start, today, AppointmentStatus.CANCELLED)
+                .stream()
+                .collect(Collectors.groupingBy(a -> YearMonth.from(a.getAppointmentDate()), Collectors.counting()));
+
+        List<MonthlyVisitDTO> result = new ArrayList<>();
+        YearMonth cursor = YearMonth.from(start);
+        YearMonth end = YearMonth.from(today);
+        while (!cursor.isAfter(end)) {
+            result.add(MonthlyVisitDTO.builder()
+                    .month(cursor.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH))
+                    .count(counts.getOrDefault(cursor, 0L).intValue())
+                    .build());
+            cursor = cursor.plusMonths(1);
+        }
+        return result;
     }
 
     private Patient getPatientByEmail(String email) {
