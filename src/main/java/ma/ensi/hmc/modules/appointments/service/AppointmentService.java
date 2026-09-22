@@ -4,9 +4,11 @@ import ma.ensi.hmc.core.exception.ConflictException;
 import ma.ensi.hmc.core.exception.ResourceNotFoundException;
 import ma.ensi.hmc.modules.appointments.dto.AppointmentCreateRequest;
 import ma.ensi.hmc.modules.appointments.dto.AppointmentResponseDTO;
+import ma.ensi.hmc.modules.appointments.dto.AvailableDepartmentDTO;
 import ma.ensi.hmc.modules.appointments.dto.AvailableDoctorDTO;
 import ma.ensi.hmc.modules.appointments.dto.AvailableSlotDTO;
 import ma.ensi.hmc.modules.appointments.dto.MonthlyVisitDTO;
+import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
 import ma.ensi.hmc.modules.appointments.model.Appointment;
 import ma.ensi.hmc.modules.appointments.model.AppointmentStatus;
 import ma.ensi.hmc.modules.appointments.model.AppointmentType;
@@ -66,12 +68,23 @@ public class AppointmentService {
         this.userRepository = userRepository;
     }
 
+    public List<AvailableDepartmentDTO> getAvailableDepartments() {
+        return departmentRepository.findByStatusOrderByNameAsc(DepartmentStatus.ACTIVE).stream()
+                .map(d -> AvailableDepartmentDTO.builder()
+                        .id(d.getId())
+                        .name(d.getName())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
     public List<AvailableDoctorDTO> getAvailableDoctors(Long departmentId) {
         if (departmentId == null) {
             throw new RuntimeException("departmentId is required");
         }
-        if (!departmentRepository.existsById(departmentId)) {
-            throw new ResourceNotFoundException("Department not found");
+        ma.ensi.hmc.modules.departments.model.Department department = departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
+        if (department.getStatus() != DepartmentStatus.ACTIVE) {
+            throw new RuntimeException("This department is not open for scheduled consultations");
         }
 
         return doctorRepository.findByDepartment_IdAndGradeIn(departmentId, SCHEDULED_VISIT_GRADES).stream()
@@ -127,6 +140,9 @@ public class AppointmentService {
         }
         Department department = departmentRepository.findById(req.getDepartmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
+        if (department.getStatus() != DepartmentStatus.ACTIVE) {
+            throw new RuntimeException("This department is not open for scheduled consultations");
+        }
 
         if (req.getDoctorId() == null) {
             throw new RuntimeException("doctorId is required");

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.modules.appointments.dto.AppointmentCreateRequest;
 import ma.ensi.hmc.modules.appointments.dto.AppointmentResponseDTO;
+import ma.ensi.hmc.modules.appointments.dto.AvailableDepartmentDTO;
 import ma.ensi.hmc.modules.appointments.dto.AvailableDoctorDTO;
 import ma.ensi.hmc.modules.appointments.dto.AvailableSlotDTO;
 import ma.ensi.hmc.modules.appointments.service.AppointmentService;
@@ -27,6 +28,19 @@ import java.util.List;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+
+    @Operation(summary = "List departments currently open for scheduled consultations (ACTIVE only)")
+    @GetMapping("/available-departments")
+    public ResponseEntity<SuccessResponse<List<AvailableDepartmentDTO>>> getAvailableDepartments() {
+        List<AvailableDepartmentDTO> departments = appointmentService.getAvailableDepartments();
+        return ResponseEntity.ok(SuccessResponse.<List<AvailableDepartmentDTO>>builder()
+                .status(200)
+                .title("Success")
+                .message("Available departments fetched successfully")
+                .data(departments)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
 
     @Operation(summary = "List doctors eligible for a scheduled consultation in a department (INTERNE / RESIDENT only)")
     @GetMapping("/available-doctors")
