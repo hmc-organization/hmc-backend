@@ -1,0 +1,23 @@
+package ma.ensi.hmc.modules.appointments.repository;
+
+import ma.ensi.hmc.modules.appointments.model.Appointment;
+import ma.ensi.hmc.modules.appointments.model.AppointmentStatus;
+import ma.ensi.hmc.modules.appointments.model.AppointmentType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+@Repository
+public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+
+    List<Appointment> findByPatient_IdOrderByAppointmentDateDescAppointmentTimeDesc(Long patientId);
+
+    List<Appointment> findByDoctor_IdAndAppointmentDateAndTypeAndStatusNot(
+            Long doctorId, LocalDate date, AppointmentType type, AppointmentStatus excludedStatus);
+
+    boolean existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeAndStatusNot(
+            Long doctorId, LocalDate date, LocalTime time, AppointmentType type, AppointmentStatus excludedStatus);
+}

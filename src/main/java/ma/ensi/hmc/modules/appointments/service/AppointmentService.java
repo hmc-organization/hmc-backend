@@ -1,0 +1,227 @@
+package ma.ensi.hmc.modules.appointments.service;
+
+import ma.ensi.hmc.core.exception.ConflictException;
+import ma.ensi.hmc.core.exception.ResourceNotFoundException;
+import ma.ensi.hmc.modules.appointments.dto.AppointmentCreateRequest;
+import ma.ensi.hmc.modules.appointments.dto.AppointmentResponseDTO;
+import ma.ensi.hmc.modules.appointments.dto.AvailableDoctorDTO;
+import ma.ensi.hmc.modules.appointments.dto.AvailableSlotDTO;
+import ma.ensi.hmc.modules.appointments.model.Appointment;
+import ma.ensi.hmc.modules.appointments.model.AppointmentStatus;
+import ma.ensi.hmc.modules.appointments.model.AppointmentType;
+import ma.ensi.hmc.modules.appointments.repository.AppointmentRepository;
+import ma.ensi.hmc.modules.departments.model.Department;
+import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
+import ma.ensi.hmc.modules.users.model.Doctor;
+import ma.ensi.hmc.modules.users.model.DoctorGrade;
+import ma.ensi.hmc.modules.users.model.Patient;
+import ma.ensi.hmc.modules.users.model.User;
+import ma.ensi.hmc.modules.users.repository.DoctorRepository;
+import ma.ensi.hmc.modules.users.repository.PatientRepository;
+import ma.ensi.hmc.modules.users.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+public class AppointmentService {
+
+    private static final List<DoctorGrade> SCHEDULED_VISIT_GRADES = List.of(DoctorGrade.INTERNE, DoctorGrade.RESIDENT);
+
+    private static final List<LocalTime> WORKING_SLOTS = List.of(
+            LocalTime.of(9, 0), LocalTime.of(9, 30), LocalTime.of(10, 0), LocalTime.of(10, 30),
+            LocalTime.of(11, 0), LocalTime.of(11, 30),
+            LocalTime.of(14, 0), LocalTime.of(14, 30), LocalTime.of(15, 0), LocalTime.of(15, 30),
+            LocalTime.of(16, 0), LocalTime.of(16, 30)
+    );
+
+    private final AppointmentRepository appointmentRepository;
+    private final DepartmentRepository departmentRepository;
+    private final DoctorRepository doctorRepository;
+    private final PatientRepository patientRepository;
+    private final UserRepository userRepository;
+
+    public AppointmentService(AppointmentRepository appointmentRepository,
+                               DepartmentRepository departmentRepository,
+                               DoctorRepository doctorRepository,
+                               PatientRepository patientRepository,
+                               UserRepository userRepository) {
+        this.appointmentRepository = appointmentRepository;
+        this.departmentRepository = departmentRepository;
+        this.doctorRepository = doctorRepository;
+        this.patientRepository = patientRepository;
+        this.userRepository = userRepository;
+    }
+
+    public List<AvailableDoctorDTO> getAvailableDoctors(Long departmentId) {
+        if (departmentId == null) {
+            throw new RuntimeException("departmentId is required");
+        }
+        if (!departmentRepository.existsById(departmentId)) {
+            throw new ResourceNotFoundException("Department not found");
+        }
+
+        return doctorRepository.findByDepartment_IdAndGradeIn(departmentId, SCHEDULED_VISIT_GRADES).stream()
+                .map(d -> AvailableDoctorDTO.builder()
+                        .id(d.getId())
+                        .firstName(d.getFirstName())
+                        .lastName(d.getLastName())
+                        .specialty(d.getSpecialty())
+                        .grade(d.getGrade() != null ? d.getGrade().getLabel() : null)
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    public List<AvailableSlotDTO> getAvailableSlots(Long doctorId, LocalDate date) {
+        if (doctorId == null || date == null) {
+            throw new RuntimeException("doctorId and date are required");
+        }
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+        if (SCHEDULED_VISIT_GRADES.stream().noneMatch(g -> g == doctor.getGrade())) {
+            throw new RuntimeException("This doctor is not available for scheduled consultations");
+        }
+        if (date.isBefore(LocalDate.now())) {
+            throw new RuntimeException("Cannot fetch slots for a past date");
+        }
+
+        if (date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            return List.of();
+        }
+
+        Set<LocalTime> bookedTimes = appointmentRepository
+                .findByDoctor_IdAndAppointmentDateAndTypeAndStatusNot(doctorId, date, AppointmentType.SCHEDULED_VISIT, AppointmentStatus.CANCELLED)
+                .stream()
+                .map(Appointment::getAppointmentTime)
+                .collect(Collectors.toSet());
+
+        List<AvailableSlotDTO> slots = new ArrayList<>();
+        for (LocalTime time : WORKING_SLOTS) {
+            slots.add(AvailableSlotDTO.builder()
+                    .time(time)
+                    .available(!bookedTimes.contains(time))
+                    .build());
+        }
+        return slots;
+    }
+
+    @Transactional
+    public AppointmentResponseDTO createAppointment(String patientEmail, AppointmentCreateRequest req) {
+        Patient patient = getPatientByEmail(patientEmail);
+
+        if (req.getDepartmentId() == null) {
+            throw new RuntimeException("departmentId is required");
+        }
+        Department department = departmentRepository.findById(req.getDepartmentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
+
+        if (req.getDoctorId() == null) {
+            throw new RuntimeException("doctorId is required");
+        }
+        Doctor doctor = doctorRepository.findById(req.getDoctorId())
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+
+        if (doctor.getDepartment() == null || !doctor.getDepartment().getId().equals(department.getId())) {
+            throw new RuntimeException("This doctor does not belong to the selected department");
+        }
+        if (SCHEDULED_VISIT_GRADES.stream().noneMatch(g -> g == doctor.getGrade())) {
+            throw new RuntimeException("Only an INTERNE or RESIDENT doctor can be booked for a scheduled consultation");
+        }
+
+        if (req.getAppointmentDate() == null) {
+            throw new RuntimeException("appointmentDate is required");
+        }
+        if (req.getAppointmentDate().isBefore(LocalDate.now())) {
+            throw new RuntimeException("Cannot book an appointment in the past");
+        }
+        if (req.getAppointmentDate().getDayOfWeek() == DayOfWeek.SATURDAY
+                || req.getAppointmentDate().getDayOfWeek() == DayOfWeek.SUNDAY) {
+            throw new RuntimeException("The clinic is closed on weekends");
+        }
+
+        if (req.getAppointmentTime() == null || !WORKING_SLOTS.contains(req.getAppointmentTime())) {
+            throw new RuntimeException("appointmentTime must be one of the published working slots");
+        }
+
+        String reason = req.getReason() != null ? req.getReason().trim() : "";
+        if (reason.isEmpty()) {
+            throw new RuntimeException("reason is required");
+        }
+
+        if (appointmentRepository.existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeAndStatusNot(
+                doctor.getId(), req.getAppointmentDate(), req.getAppointmentTime(),
+                AppointmentType.SCHEDULED_VISIT, AppointmentStatus.CANCELLED)) {
+            throw new ConflictException("This slot was just booked, please choose another one");
+        }
+
+        Appointment appointment = new Appointment();
+        appointment.setPatient(patient);
+        appointment.setDepartment(department);
+        appointment.setDoctor(doctor);
+        appointment.setAppointmentDate(req.getAppointmentDate());
+        appointment.setAppointmentTime(req.getAppointmentTime());
+        appointment.setIsReserveSlot(false);
+        appointment.setType(AppointmentType.SCHEDULED_VISIT);
+        appointment.setVisitReason(reason);
+        appointment.setEnteredSymptoms(reason);
+        appointment.setStatus(AppointmentStatus.CONFIRMED);
+        appointment.setCreatedAt(java.time.LocalDateTime.now());
+
+        try {
+            appointment = appointmentRepository.saveAndFlush(appointment);
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("This slot was just booked, please choose another one");
+        }
+
+        return mapToDTO(appointment);
+    }
+
+    public List<AppointmentResponseDTO> getMyAppointments(String patientEmail) {
+        Patient patient = getPatientByEmail(patientEmail);
+        return appointmentRepository.findByPatient_IdOrderByAppointmentDateDescAppointmentTimeDesc(patient.getId()).stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    public AppointmentResponseDTO getAppointmentById(Long id, String patientEmail) {
+        Patient patient = getPatientByEmail(patientEmail);
+        Appointment appointment = appointmentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+        if (!appointment.getPatient().getId().equals(patient.getId())) {
+            throw new ResourceNotFoundException("Appointment not found");
+        }
+        return mapToDTO(appointment);
+    }
+
+    private Patient getPatientByEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return patientRepository.findById(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Patient profile not found"));
+    }
+
+    private AppointmentResponseDTO mapToDTO(Appointment a) {
+        return AppointmentResponseDTO.builder()
+                .id(a.getId())
+                .reference("APT-" + a.getId())
+                .departmentId(a.getDepartment().getId())
+                .departmentName(a.getDepartment().getName())
+                .doctorId(a.getDoctor() != null ? a.getDoctor().getId() : null)
+                .doctorName(a.getDoctor() != null ? a.getDoctor().getFirstName() + " " + a.getDoctor().getLastName() : null)
+                .doctorGrade(a.getDoctor() != null && a.getDoctor().getGrade() != null ? a.getDoctor().getGrade().getLabel() : null)
+                .appointmentDate(a.getAppointmentDate())
+                .appointmentTime(a.getAppointmentTime())
+                .reason(a.getVisitReason())
+                .status(a.getStatus() != null ? a.getStatus().name() : null)
+                .createdAt(a.getCreatedAt())
+                .build();
+    }
+}

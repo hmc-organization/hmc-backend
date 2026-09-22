@@ -152,6 +152,11 @@ CREATE TABLE appointments (
     CONSTRAINT fk_appointment_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE SET NULL
 );
 
+-- Prevent double-booking the same doctor on the same scheduled-visit slot
+CREATE UNIQUE INDEX uq_appointment_doctor_slot
+    ON appointments (doctor_id, appointment_date, appointment_time)
+    WHERE type = 'SCHEDULED_VISIT' AND status <> 'CANCELLED';
+
 -- ==============================================================================
 -- 8. AI TRIAGE
 -- ==============================================================================
