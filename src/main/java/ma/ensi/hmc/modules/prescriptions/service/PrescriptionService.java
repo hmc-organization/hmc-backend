@@ -49,13 +49,23 @@ public class PrescriptionService {
     }
 
     public PrescriptionResponseDTO getPrescriptionById(Long id, String patientEmail) {
+        Prescription prescription = getOwnedPrescription(id, patientEmail);
+        return mapToDTO(prescription);
+    }
+
+    public byte[] generatePrescriptionPdf(Long id, String patientEmail) {
+        Prescription prescription = getOwnedPrescription(id, patientEmail);
+        return PrescriptionPdfGenerator.generate(prescription);
+    }
+
+    private Prescription getOwnedPrescription(Long id, String patientEmail) {
         Patient patient = getPatientByEmail(patientEmail);
         Prescription prescription = prescriptionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Prescription not found"));
         if (!prescription.getPatient().getId().equals(patient.getId())) {
             throw new ResourceNotFoundException("Prescription not found");
         }
-        return mapToDTO(prescription);
+        return prescription;
     }
 
     private Patient getPatientByEmail(String email) {

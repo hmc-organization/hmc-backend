@@ -6,6 +6,9 @@ import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import ma.ensi.hmc.modules.prescriptions.dto.PrescriptionResponseDTO;
 import ma.ensi.hmc.modules.prescriptions.service.PrescriptionService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -51,5 +54,18 @@ public class PrescriptionController {
                 .data(prescription)
                 .timestamp(LocalDateTime.now())
                 .build());
+    }
+
+    @Operation(summary = "Download one of the authenticated patient's prescriptions as a PDF")
+    @GetMapping("/{id}/pdf")
+    public ResponseEntity<byte[]> downloadPrescriptionPdf(Authentication authentication, @PathVariable Long id) {
+        byte[] pdf = prescriptionService.generatePrescriptionPdf(id, authentication.getName());
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename("prescription-" + id + ".pdf")
+                .build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(pdf);
     }
 }
