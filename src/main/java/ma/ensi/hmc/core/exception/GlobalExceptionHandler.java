@@ -2,6 +2,7 @@ package ma.ensi.hmc.core.exception;
 
 import ma.ensi.hmc.core.dto.api.SuccessResponse;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -14,12 +15,12 @@ import java.time.LocalDateTime;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler({SQLException.class, DataAccessException.class})
+    @ExceptionHandler({SQLException.class, DataAccessException.class, DataIntegrityViolationException.class})
     public ResponseEntity<SuccessResponse<Void>> handleDatabaseErrors(Exception ex) {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .title("Database Error")
-                .message("Une erreur s'est produite au niveau de la base de données. Veuillez contacter l'administrateur.")
+                .message("A database error occurred. Please try again.")
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
@@ -30,7 +31,7 @@ public class GlobalExceptionHandler {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.UNAUTHORIZED.value())
                 .title("Authentication Failed")
-                .message("Email ou mot de passe incorrect.")
+                .message("Incorrect email or password.")
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
@@ -58,12 +59,23 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.BAD_REQUEST.value())
+                .title("Invalid Request")
+                .message(ex.getMessage() != null ? ex.getMessage() : "Invalid argument provided.")
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<SuccessResponse<Void>> handleRuntimeException(RuntimeException ex) {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.BAD_REQUEST.value())
                 .title("Validation Error")
-                .message(ex.getMessage())
+                .message("A validation error occurred. Please check your request.")
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
@@ -74,7 +86,7 @@ public class GlobalExceptionHandler {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .title("Server Error")
-                .message("Une erreur inattendue s'est produite.")
+                .message("An unexpected error occurred. Please try again later.")
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
@@ -105,5 +117,16 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleNoResourceFound(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+        SuccessResponse<Void> response = SuccessResponse.<Void>builder()
+                .status(HttpStatus.NOT_FOUND.value())
+                .title("Endpoint Not Found")
+                .message("The requested URL was not found on this server.")
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 }
