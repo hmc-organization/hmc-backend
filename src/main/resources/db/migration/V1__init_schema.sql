@@ -330,6 +330,11 @@ INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, current_
 INSERT INTO ai_triage (appointment_id, urgency_score, priority_level) VALUES
 (2, 91, 'CRITICAL');
 
+-- 9. PRESCRIPTIONS (patient 6, prescribed by doctor 13)
+INSERT INTO prescriptions (patient_id, doctor_id, medication, dosage, duration, instructions, status) VALUES
+(6, 13, 'Atorvastatin 20mg', '1 tablet / day', '30 days', 'Take in the evening with food', 'ACTIVE'),
+(6, 13, 'Amlodipine 5mg', '1 tablet / morning', '30 days', 'Monitor blood pressure weekly', 'ACTIVE'),
+(6, 13, 'Amoxicillin 500mg', '1 tablet / 8 hours', '7 days', 'Complete the full course', 'EXPIRED');
 -- 9. NOTIFICATIONS PREFERENCES SEED DATA
 INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled, whatsapp_enabled)
 SELECT id, TRUE, TRUE, FALSE, FALSE 
@@ -349,4 +354,5 @@ SELECT setval('consultation_rooms_id_seq', COALESCE((SELECT MAX(id) FROM consult
 SELECT setval('beds_id_seq', COALESCE((SELECT MAX(id) FROM beds), 1));
 SELECT setval('appointments_id_seq', COALESCE((SELECT MAX(id) FROM appointments), 1));
 SELECT setval('ai_triage_id_seq', COALESCE((SELECT MAX(id) FROM ai_triage), 1));
+SELECT setval('prescriptions_id_seq', COALESCE((SELECT MAX(id) FROM prescriptions), 1));
 SELECT setval('notifications_id_seq', COALESCE((SELECT MAX(id) FROM notifications), 1));
