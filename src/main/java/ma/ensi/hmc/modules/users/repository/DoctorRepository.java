@@ -13,5 +13,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
 
     List<Doctor> findByDepartment_Id(Long departmentId);
 
+    List<Doctor> findByDepartment_IdAndGradeIn(Long departmentId, List<DoctorGrade> grades);
+
     boolean existsByDepartment_IdAndGrade(Long departmentId, DoctorGrade grade);
 }
