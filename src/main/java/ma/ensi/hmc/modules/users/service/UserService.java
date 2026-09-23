@@ -8,6 +8,8 @@ import ma.ensi.hmc.modules.departments.model.Department;
 import ma.ensi.hmc.modules.departments.model.DepartmentStatus;
 import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
 import ma.ensi.hmc.modules.infrastructure.service.InfrastructureService;
+import ma.ensi.hmc.modules.notifications.model.NotificationPreference;
+import ma.ensi.hmc.modules.notifications.repository.NotificationPreferenceRepository;
 import ma.ensi.hmc.modules.users.dto.ChangePasswordRequest;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.model.*;
@@ -48,6 +50,7 @@ public class UserService {
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final DepartmentRepository departmentRepository;
+    private final NotificationPreferenceRepository notificationPreferenceRepository;
     private final InfrastructureService infrastructureService;
     private final PasswordEncoder passwordEncoder;
     private final Cloudinary cloudinary;
@@ -121,7 +124,7 @@ public class UserService {
             if (dto.getDepartmentId() == null) throw new RuntimeException("Department is required for a doctor");
             Department department = departmentRepository.findById(dto.getDepartmentId()).orElseThrow(() -> new RuntimeException("Department not found"));
             if (dto.getGrade() == null) throw new RuntimeException("Grade is required for a doctor");
-            
+
             DoctorGrade grade = DoctorGrade.fromLabel(dto.getGrade());
             if (doctorRepository.existsByDepartment_IdAndGrade(department.getId(), grade)) {
                 throw new RuntimeException("This grade is already assigned in this department!");
@@ -154,6 +157,16 @@ public class UserService {
         user.setProfileImageUrl(dto.getProfileImageUrl());
 
         User savedUser = userRepository.save(user);
+
+        NotificationPreference defaultPrefs = NotificationPreference.builder()
+                .userId(savedUser.getId())
+                .inAppEnabled(true)
+                .smsEnabled(true)
+                .emailEnabled(false)
+                .whatsappEnabled(false)
+                .build();
+        defaultPrefs.setUser(savedUser);
+        notificationPreferenceRepository.save(defaultPrefs);
 
         if (savedUser instanceof Doctor savedDoctor && savedDoctor.getDepartment() != null) {
             syncDepartmentStatus(savedDoctor.getDepartment());
@@ -267,7 +280,7 @@ public class UserService {
         UserDTO resultDTO = mapToDTO(savedUser);
         String newToken = jwtService.generateToken(savedUser);
         resultDTO.setToken(newToken); 
-        
+
         return resultDTO;
     }
 
@@ -396,11 +409,11 @@ public class UserService {
             String[] parts = url.split("/upload/");
             if (parts.length > 1) {
                 String afterUpload = parts[1];
-                
+
                 if (afterUpload.startsWith("v")) {
                     afterUpload = afterUpload.substring(afterUpload.indexOf("/") + 1);
                 }
-                
+
                 int lastDotIndex = afterUpload.lastIndexOf(".");
                 if (lastDotIndex != -1) {
                     return afterUpload.substring(0, lastDotIndex);

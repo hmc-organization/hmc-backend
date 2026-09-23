@@ -1,12 +1,14 @@
 -- ==============================================================================
 -- PROJECT: HMC System (Health Medical Connect - VisionX)
 -- DATABASE: hmc_db (PostgreSQL) - SPRINT 2 (SECURITY LOCKOUT + NO BLOCKS + FULL PATIENT FLOW)
--- Adapted from teammate's latest security-fields version.
+-- Adapted from teammate's latest security-fields version + NOTIFICATIONS MODULE.
 -- ==============================================================================
 
 -- ==============================================================================
 -- 0. CLEAN UP
 -- ==============================================================================
+DROP TABLE IF EXISTS notifications CASCADE;
+DROP TABLE IF EXISTS notification_preferences CASCADE;
 DROP TABLE IF EXISTS security_audit_logs CASCADE;
 DROP TABLE IF EXISTS system_parameters CASCADE;
 DROP TABLE IF EXISTS invoices CASCADE;
@@ -85,12 +87,6 @@ CREATE TABLE doctors (
 
 -- ==============================================================================
 -- 5. CONSULTATION ROOMS
---    room_type = 'CONSULTATION' (routine visit, NO beds)
---             or 'URGENCY'      (any urgency-care room: Salle d'urgence,
---                                 Bloc Operatoire, Reanimation, Salle de
---                                 Surveillance -- all modeled as URGENCY rooms,
---                                 distinguished by `name` / `room_code`)
---    NOTE: no more "blocks" table, no more "floor" column.
 -- ==============================================================================
 CREATE TABLE consultation_rooms (
     id BIGSERIAL PRIMARY KEY,
@@ -107,8 +103,7 @@ CREATE TABLE consultation_rooms (
 );
 
 -- ==============================================================================
--- 6. BEDS (only meaningful inside URGENCY rooms; represents any occupiable
---    slot: bed, operating table, ICU bed, surveillance bed)
+-- 6. BEDS
 -- ==============================================================================
 CREATE TABLE beds (
     id BIGSERIAL PRIMARY KEY,
@@ -119,25 +114,15 @@ CREATE TABLE beds (
 );
 
 -- ==============================================================================
--- 7. APPOINTMENTS (full urgency patient-flow tracking, no more active_block_id)
+-- 7. APPOINTMENTS
 -- ==============================================================================
 CREATE TABLE appointments (
     id BIGSERIAL PRIMARY KEY,
     patient_id BIGINT NOT NULL,
     department_id BIGINT NOT NULL,
     doctor_id BIGINT,
-
-    -- Location / flow tracking
     current_stage VARCHAR(50) DEFAULT 'WAITING',
-    -- 'WAITING'            : en attente (pas encore de lit)
-    -- 'IN_URGENCY_ROOM'    : Chambre / Lit (Salle d'urgence)
-    -- 'IN_SURGERY'         : Bloc Operatoire
-    -- 'IN_ICU'             : Reanimation
-    -- 'IN_SURVEILLANCE'    : Salle de Surveillance
-    -- 'DISCHARGED'         : Sortie / Domicile (fin de parcours)
-    -- 'DECEASED'           : La Morgue (fin de parcours)
-    bed_id BIGINT, -- lit/emplacement actuel du patient (change a chaque transfert)
-
+    bed_id BIGINT,
     appointment_date DATE NOT NULL,
     appointment_time TIME,
     is_reserve_slot BOOLEAN DEFAULT FALSE,
@@ -170,7 +155,30 @@ CREATE TABLE ai_triage (
 );
 
 -- ==============================================================================
--- 9-14. OTHER TABLES (unchanged)
+-- 9. NOTIFICATIONS & PREFERENCES
+-- ==============================================================================
+CREATE TABLE notification_preferences (
+    user_id BIGINT PRIMARY KEY,
+    in_app_enabled BOOLEAN DEFAULT TRUE,
+    sms_enabled BOOLEAN DEFAULT TRUE,
+    email_enabled BOOLEAN DEFAULT FALSE,
+    whatsapp_enabled BOOLEAN DEFAULT FALSE,
+    CONSTRAINT fk_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE notifications (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(50) DEFAULT 'INFO', -- 'CRITICAL', 'INFO', 'SUCCESS', 'WARNING'
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ==============================================================================
+-- 10-14. OTHER TABLES
 -- ==============================================================================
 CREATE TABLE medical_records (
     id BIGSERIAL PRIMARY KEY,
@@ -270,7 +278,7 @@ INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provi
 (18, 'Leila', 'Fassi', 'leila.fassi@hmc.ma', '0600000018', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (19, 'Rachid', 'Belhaj', 'rachid.belhaj@hmc.ma', '0600000019', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
 
--- 2. PATIENTS (ONLY IDs of users who are PATIENT: 6, 7, 8, 9, 12)
+-- 2. PATIENTS
 INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
 (6, 'AB123456', '1992-04-12', 'MALE', 'Tangier, Morocco'),
 (7, 'AB654321', '1988-11-23', 'MALE', 'Tetouan, Morocco'),
@@ -278,20 +286,18 @@ INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
 (9, 'AB333444', '2001-02-15', 'MALE', 'Casablanca, Morocco'),
 (12, 'AB999888', '1990-01-01', 'MALE', 'Google Address');
 
--- 3. DEPARTMENTS (Cardiology ACTIVE, Dermatology ACTIVE)
+-- 3. DEPARTMENTS
 INSERT INTO departments (id, name, status) VALUES
 (1, 'Cardiology', 'ACTIVE'),
 (2, 'Dermatology', 'ACTIVE');
 
--- 4. DOCTORS (ONLY IDs of users who are DOCTOR: 5, 10, 11, 13, 14, 15, 16, 17, 18, 19)
+-- 4. DOCTORS
 INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade) VALUES
--- Cardiology Doctors (Dept 1) - Fulfills 5 grades -> department ACTIVE
 (13, 1, 'Cardiology', 'DOC-INT-01', 'INTERNE'),
 (14, 1, 'Cardiology', 'DOC-RES-01', 'RESIDENT'),
 (15, 1, 'Cardiology', 'DOC-ASS-01', 'PROF_ASSISTANT'),
 (16, 1, 'Cardiology', 'DOC-AGR-01', 'PROF_AGREGE'),
 (17, 1, 'Cardiology', 'DOC-CHE-01', 'CHEF_DE_SERVICE'),
--- Dermatology Doctors (Dept 2) - Fulfills 5 grades -> department ACTIVE
 (5, 2, 'Dermatology', 'DOC-DERM-01', 'INTERNE'),
 (10, 2, 'Dermatology', 'DOC-DERM-02', 'RESIDENT'),
 (11, 2, 'Dermatology', 'DOC-DERM-03', 'PROF_ASSISTANT'),
@@ -299,8 +305,6 @@ INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade)
 (19, 2, 'Dermatology', 'DOC-DERM-05', 'CHEF_DE_SERVICE');
 
 -- 5. CONSULTATION ROOMS
---    2 consultation rooms (no beds) + 4 urgency-family rooms, no more blocks
---    capacite = 0 par defaut (0 pour Bloc Operatoire, qui n'a pas de lits)
 INSERT INTO consultation_rooms (id, department_id, room_code, room_type, name, capacite, head_doctor_id) VALUES
 (1, 1, 'CONS-1-01', 'CONSULTATION', 'Salle de Consultation 1', 0, 13),
 (2, 1, 'CONS-1-02', 'CONSULTATION', 'Salle de Consultation 2', 0, 14),
@@ -318,8 +322,6 @@ INSERT INTO beds (id, room_id, bed_code, status) VALUES
 (5, 6, 'BED-SURV-01', 'AVAILABLE');
 
 -- 7. APPOINTMENTS
---    patient 6: routine visit, waiting for AI batch slot
---    patient 7: post-surgery, currently in Reanimation (bed 4), current_stage=IN_ICU
 INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, current_stage, appointment_date, appointment_time, is_reserve_slot, status, entered_symptoms) VALUES
 (6, 1, 13, NULL, 'WAITING', '2026-09-10', '10:00:00', FALSE, 'CONFIRMED', 'Routine check'),
 (7, 1, 17, 4, 'IN_ICU', CURRENT_DATE, NULL, TRUE, 'CONFIRMED', 'Urgency - After Surgery');
@@ -328,6 +330,18 @@ INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, current_
 INSERT INTO ai_triage (appointment_id, urgency_score, priority_level) VALUES
 (2, 91, 'CRITICAL');
 
+-- 9. NOTIFICATIONS PREFERENCES SEED DATA
+INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled, whatsapp_enabled)
+SELECT id, TRUE, TRUE, FALSE, FALSE 
+FROM users 
+WHERE id NOT IN (SELECT user_id FROM notification_preferences);
+
+-- 10. NOTIFICATIONS SEED DATA
+INSERT INTO notifications (user_id, title, message, type, is_read, created_at) VALUES
+(6, 'Critical triage alert', 'Claire Martin (RDV-901) — low O₂ saturation detected.', 'CRITICAL', FALSE, CURRENT_TIMESTAMP - INTERVAL '3 minutes'),
+(6, 'Appointment confirmed', 'Your appointment tomorrow at 10:00 AM with Dr. Jenkins has been confirmed.', 'INFO', FALSE, CURRENT_TIMESTAMP - INTERVAL '1 hour'),
+(6, 'Prescription ready', 'Atorvastatin 20mg is ready for pickup at the hospital pharmacy.', 'SUCCESS', TRUE, CURRENT_TIMESTAMP - INTERVAL '3 hours');
+
 -- RESET SEQUENCES
 SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));
 SELECT setval('departments_id_seq', COALESCE((SELECT MAX(id) FROM departments), 1));
@@ -335,3 +349,4 @@ SELECT setval('consultation_rooms_id_seq', COALESCE((SELECT MAX(id) FROM consult
 SELECT setval('beds_id_seq', COALESCE((SELECT MAX(id) FROM beds), 1));
 SELECT setval('appointments_id_seq', COALESCE((SELECT MAX(id) FROM appointments), 1));
 SELECT setval('ai_triage_id_seq', COALESCE((SELECT MAX(id) FROM ai_triage), 1));
+SELECT setval('notifications_id_seq', COALESCE((SELECT MAX(id) FROM notifications), 1));
