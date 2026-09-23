@@ -1,0 +1,29 @@
+package ma.ensi.hmc.modules.appointments.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class AppointmentResponseDTO {
+    private Long id;
+    private String reference;
+    private Long departmentId;
+    private String departmentName;
+    private Long doctorId;
+    private String doctorName;
+    private String doctorGrade;
+    private LocalDate appointmentDate;
+    private LocalTime appointmentTime;
+    private String reason;
+    private String status;
+    private LocalDateTime createdAt;
+}

@@ -19,6 +19,8 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
 
     long countByStatus(DepartmentStatus status);
 
+    java.util.List<Department> findByStatusOrderByNameAsc(DepartmentStatus status);
+
     @Query("SELECT d FROM Department d WHERE " +
             "(:status IS NULL OR d.status = :status) AND " +
             "(:search IS NULL OR :search = '' OR " +

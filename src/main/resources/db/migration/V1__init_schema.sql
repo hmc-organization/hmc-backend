@@ -137,6 +137,11 @@ CREATE TABLE appointments (
     CONSTRAINT fk_appointment_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE SET NULL
 );
 
+-- Prevent double-booking the same doctor on the same scheduled-visit slot
+CREATE UNIQUE INDEX uq_appointment_doctor_slot
+    ON appointments (doctor_id, appointment_date, appointment_time)
+    WHERE type = 'SCHEDULED_VISIT' AND status <> 'CANCELLED';
+
 -- ==============================================================================
 -- 8. AI TRIAGE
 -- ==============================================================================
@@ -269,7 +274,9 @@ INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provi
 (14, 'Dr', 'Resident', 'resident@hmc.ma', '0600000014', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (15, 'Dr', 'Assistant', 'assistant@hmc.ma', '0600000015', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (16, 'Dr', 'Agrege', 'agrege@hmc.ma', '0600000016', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(17, 'Dr', 'Chef', 'chef@hmc.ma', '0600000017', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
+(17, 'Dr', 'Chef', 'chef@hmc.ma', '0600000017', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(18, 'Leila', 'Fassi', 'leila.fassi@hmc.ma', '0600000018', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(19, 'Rachid', 'Belhaj', 'rachid.belhaj@hmc.ma', '0600000019', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
 
 -- 2. PATIENTS
 INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
@@ -282,7 +289,7 @@ INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
 -- 3. DEPARTMENTS
 INSERT INTO departments (id, name, status) VALUES
 (1, 'Cardiology', 'ACTIVE'),
-(2, 'Dermatology', 'INACTIVE');
+(2, 'Dermatology', 'ACTIVE');
 
 -- 4. DOCTORS
 INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade) VALUES
@@ -293,7 +300,9 @@ INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade)
 (17, 1, 'Cardiology', 'DOC-CHE-01', 'CHEF_DE_SERVICE'),
 (5, 2, 'Dermatology', 'DOC-DERM-01', 'INTERNE'),
 (10, 2, 'Dermatology', 'DOC-DERM-02', 'RESIDENT'),
-(11, 2, 'Dermatology', 'DOC-DERM-03', 'PROF_ASSISTANT');
+(11, 2, 'Dermatology', 'DOC-DERM-03', 'PROF_ASSISTANT'),
+(18, 2, 'Dermatology', 'DOC-DERM-04', 'PROF_AGREGE'),
+(19, 2, 'Dermatology', 'DOC-DERM-05', 'CHEF_DE_SERVICE');
 
 -- 5. CONSULTATION ROOMS
 INSERT INTO consultation_rooms (id, department_id, room_code, room_type, name, capacite, head_doctor_id) VALUES
