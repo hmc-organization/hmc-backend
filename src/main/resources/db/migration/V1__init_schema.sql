@@ -93,9 +93,9 @@ CREATE TABLE consultation_rooms (
     department_id BIGINT NOT NULL,
     room_code VARCHAR(20) UNIQUE NOT NULL,
     room_type VARCHAR(50) NOT NULL, -- 'CONSULTATION' or 'URGENCY'
-    name VARCHAR(100), -- e.g. 'Salle d''urgence', 'Bloc Operatoire', 'Reanimation', 'Salle de Surveillance'
-    capacite INT DEFAULT 0, -- 0 par defaut (0 pour CONSULTATION et pour 'Bloc Operatoire')
-    head_doctor_id BIGINT, -- nullable : une room peut ne pas avoir de medecin assigne
+    name VARCHAR(100),
+    capacite INT DEFAULT 0,
+    head_doctor_id BIGINT,
     status VARCHAR(50) DEFAULT 'ACTIVE',
     notes TEXT,
     CONSTRAINT fk_room_department FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE,
@@ -321,13 +321,19 @@ INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, current_
 INSERT INTO ai_triage (appointment_id, urgency_score, priority_level) VALUES
 (2, 91, 'CRITICAL');
 
--- 9. NOTIFICATIONS PREFERENCES SEED DATA
+-- 9. PRESCRIPTIONS
+INSERT INTO prescriptions (patient_id, doctor_id, medication, dosage, duration, instructions, status) VALUES
+(6, 13, 'Atorvastatin 20mg', '1 tablet / day', '30 days', 'Take in the evening with food', 'ACTIVE'),
+(6, 13, 'Amlodipine 5mg', '1 tablet / morning', '30 days', 'Monitor blood pressure weekly', 'ACTIVE'),
+(6, 13, 'Amoxicillin 500mg', '1 tablet / 8 hours', '7 days', 'Complete the full course', 'EXPIRED');
+
+-- 10. NOTIFICATIONS PREFERENCES SEED DATA
 INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled, whatsapp_enabled)
 SELECT id, TRUE, TRUE, FALSE, FALSE 
 FROM users 
 WHERE id NOT IN (SELECT user_id FROM notification_preferences);
 
--- 10. NOTIFICATIONS SEED DATA
+-- 11. NOTIFICATIONS SEED DATA
 INSERT INTO notifications (user_id, title, message, type, is_read, created_at) VALUES
 (6, 'Critical triage alert', 'Claire Martin (RDV-901) — low O₂ saturation detected.', 'CRITICAL', FALSE, CURRENT_TIMESTAMP - INTERVAL '3 minutes'),
 (6, 'Appointment confirmed', 'Your appointment tomorrow at 10:00 AM with Dr. Jenkins has been confirmed.', 'INFO', FALSE, CURRENT_TIMESTAMP - INTERVAL '1 hour'),
@@ -340,4 +346,5 @@ SELECT setval('consultation_rooms_id_seq', COALESCE((SELECT MAX(id) FROM consult
 SELECT setval('beds_id_seq', COALESCE((SELECT MAX(id) FROM beds), 1));
 SELECT setval('appointments_id_seq', COALESCE((SELECT MAX(id) FROM appointments), 1));
 SELECT setval('ai_triage_id_seq', COALESCE((SELECT MAX(id) FROM ai_triage), 1));
+SELECT setval('prescriptions_id_seq', COALESCE((SELECT MAX(id) FROM prescriptions), 1));
 SELECT setval('notifications_id_seq', COALESCE((SELECT MAX(id) FROM notifications), 1));
