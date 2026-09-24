@@ -15,6 +15,7 @@ import ma.ensi.hmc.modules.appointments.model.AppointmentType;
 import ma.ensi.hmc.modules.appointments.repository.AppointmentRepository;
 import ma.ensi.hmc.modules.departments.model.Department;
 import ma.ensi.hmc.modules.departments.repository.DepartmentRepository;
+import ma.ensi.hmc.modules.notifications.service.NotificationManager;
 import ma.ensi.hmc.modules.users.model.Doctor;
 import ma.ensi.hmc.modules.users.model.DoctorGrade;
 import ma.ensi.hmc.modules.users.model.Patient;
@@ -55,17 +56,20 @@ public class AppointmentService {
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
+    private final NotificationManager notificationManager;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                                DepartmentRepository departmentRepository,
                                DoctorRepository doctorRepository,
                                PatientRepository patientRepository,
-                               UserRepository userRepository) {
+                               UserRepository userRepository,
+                               NotificationManager notificationManager) {
         this.appointmentRepository = appointmentRepository;
         this.departmentRepository = departmentRepository;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
         this.userRepository = userRepository;
+        this.notificationManager = notificationManager;
     }
 
     public List<AvailableDepartmentDTO> getAvailableDepartments() {
@@ -201,6 +205,12 @@ public class AppointmentService {
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("This slot was just booked, please choose another one");
         }
+
+        String notificationMessage = String.format(
+                "Your appointment with Dr. %s %s (%s) on %s at %s has been confirmed.",
+                doctor.getFirstName(), doctor.getLastName(), department.getName(),
+                appointment.getAppointmentDate(), appointment.getAppointmentTime());
+        notificationManager.dispatchNotification(patient, "Appointment confirmed", notificationMessage, "SUCCESS");
 
         return mapToDTO(appointment);
     }

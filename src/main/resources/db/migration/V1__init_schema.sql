@@ -280,7 +280,7 @@ INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provi
 (3, 'Karim', 'Tazi', 'director@hmc.ma', '0600000003', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DIRECTOR', 'ACTIVE'),
 (4, 'Mehdi', 'Idrissi', 'it.dev@hmc.ma', '0600000004', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_DEV', 'ACTIVE'),
 (5, 'Sarah', 'Jenkins', 'doctor@hmc.ma', '0600000005', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(6, 'Youssef', 'Alaoui', 'patient@hmc.ma', '0600000006', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(6, 'Youssef', 'Alaoui', 'abdelmoiz.benmbarek@gmail.com', '0688832311', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
 (7, 'Omar', 'Amrani', 'omar.amrani@hmc.ma', '0600000007', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, TRUE, 'PATIENT', 'ACTIVE'),
 (8, 'Nadia', 'El Mansouri', 'nadia.mansouri@hmc.ma', '0600000008', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
 (9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'INACTIVE'),
@@ -366,6 +366,21 @@ INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date
 (8, 1, 14, CURRENT_DATE + 11, '15:30:00', 'SCHEDULED_VISIT', 'Post-treatment follow-up', 'Post-treatment follow-up', 'CONFIRMED'),
 (6, 1, 13, CURRENT_DATE + 13, '11:30:00', 'SCHEDULED_VISIT', 'Annual checkup', 'Annual checkup', 'CONFIRMED');
 
+-- 7c. PAST COMPLETED VISITS (patient 6) - spread over the last 11 months so the
+--     "Visits this year" chart has a realistic bar in every month, not just the current one
+INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status) VALUES
+(6, 1, 13, CURRENT_DATE - INTERVAL '30 days', '09:00:00', 'SCHEDULED_VISIT', 'Routine cardiology visit', 'Routine cardiology visit', 'COMPLETED'),
+(6, 1, 14, CURRENT_DATE - INTERVAL '60 days', '10:30:00', 'SCHEDULED_VISIT', 'Blood pressure follow-up', 'Blood pressure follow-up', 'COMPLETED'),
+(6, 2, 10, CURRENT_DATE - INTERVAL '90 days', '14:00:00', 'SCHEDULED_VISIT', 'Skin check', 'Skin check', 'COMPLETED'),
+(6, 1, 13, CURRENT_DATE - INTERVAL '120 days', '11:00:00', 'SCHEDULED_VISIT', 'Cardiology follow-up', 'Cardiology follow-up', 'COMPLETED'),
+(6, 2, 5, CURRENT_DATE - INTERVAL '150 days', '15:30:00', 'SCHEDULED_VISIT', 'Allergy check', 'Allergy check', 'COMPLETED'),
+(6, 1, 14, CURRENT_DATE - INTERVAL '180 days', '09:30:00', 'SCHEDULED_VISIT', 'Annual cardiology checkup', 'Annual cardiology checkup', 'COMPLETED'),
+(6, 1, 13, CURRENT_DATE - INTERVAL '210 days', '14:30:00', 'SCHEDULED_VISIT', 'Routine checkup', 'Routine checkup', 'COMPLETED'),
+(6, 2, 10, CURRENT_DATE - INTERVAL '240 days', '10:00:00', 'SCHEDULED_VISIT', 'Dermatology follow-up', 'Dermatology follow-up', 'COMPLETED'),
+(6, 1, 14, CURRENT_DATE - INTERVAL '270 days', '16:00:00', 'SCHEDULED_VISIT', 'Cardiology consultation', 'Cardiology consultation', 'COMPLETED'),
+(6, 1, 13, CURRENT_DATE - INTERVAL '300 days', '11:30:00', 'SCHEDULED_VISIT', 'Routine cardiology visit', 'Routine cardiology visit', 'COMPLETED'),
+(6, 2, 5, CURRENT_DATE - INTERVAL '330 days', '09:00:00', 'SCHEDULED_VISIT', 'Skin consultation', 'Skin consultation', 'COMPLETED');
+
 -- 8. AI TRIAGE
 INSERT INTO ai_triage (appointment_id, urgency_score, priority_level) VALUES
 (2, 91, 'CRITICAL');
@@ -378,8 +393,8 @@ INSERT INTO prescriptions (patient_id, doctor_id, medication, dosage, duration, 
 
 -- 10. NOTIFICATIONS PREFERENCES SEED DATA
 INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled, whatsapp_enabled)
-SELECT id, TRUE, TRUE, FALSE, FALSE 
-FROM users 
+SELECT id, TRUE, TRUE, (id = 6), FALSE
+FROM users
 WHERE id NOT IN (SELECT user_id FROM notification_preferences);
 
 -- 11. NOTIFICATIONS SEED DATA
