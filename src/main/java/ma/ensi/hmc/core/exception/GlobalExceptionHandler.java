@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import java.util.stream.Collectors;
 
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -75,7 +77,7 @@ public class GlobalExceptionHandler {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.BAD_REQUEST.value())
                 .title("Validation Error")
-                .message("A validation error occurred. Please check your request.")
+                .message("An unexpected error occurred")
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
@@ -103,19 +105,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
-    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
-    public ResponseEntity<SuccessResponse<Void>> handleValidationExceptions(org.springframework.web.bind.MethodArgumentNotValidException ex) {
-        StringBuilder errorMessage = new StringBuilder("Validation error: ");
-        ex.getBindingResult().getFieldErrors().forEach(error ->
-                errorMessage.append(error.getField()).append(" (").append(error.getDefaultMessage()).append("). ")
-        );
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<SuccessResponse<Void>> handleValidationExceptions(MethodArgumentNotValidException ex) {
+        String errorMessage = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .collect(Collectors.joining(", "));
 
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.BAD_REQUEST.value())
                 .title("Validation Error")
-                .message(errorMessage.toString().trim())
+                .message(errorMessage) 
                 .timestamp(LocalDateTime.now())
                 .build();
+        
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
