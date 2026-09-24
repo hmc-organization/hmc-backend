@@ -167,7 +167,6 @@ public class UserService {
                 .inAppEnabled(true)
                 .smsEnabled(true)
                 .emailEnabled(false)
-                .whatsappEnabled(false)
                 .build();
         defaultPrefs.setUser(savedUser);
         notificationPreferenceRepository.save(defaultPrefs);

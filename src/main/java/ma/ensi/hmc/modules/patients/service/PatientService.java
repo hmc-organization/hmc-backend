@@ -138,7 +138,6 @@ public class PatientService {
                 .inAppEnabled(true)
                 .smsEnabled(true)
                 .emailEnabled(false)
-                .whatsappEnabled(false)
                 .build();
                 
         notificationPreferenceRepository.save(defaultPrefs);
