@@ -349,6 +349,23 @@ INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, current_
 (6, 1, 13, NULL, 'WAITING', '2026-09-10', '10:00:00', FALSE, 'CONFIRMED', 'Routine check'),
 (7, 1, 17, 4, 'IN_ICU', CURRENT_DATE, NULL, TRUE, 'CONFIRMED', 'Urgency - After Surgery');
 
+-- 7b. SCHEDULED CONSULTATION APPOINTMENTS (relative to CURRENT_DATE so the
+--     15-day booking calendar always has a realistic mix of taken/free slots,
+--     no matter which day the DB is (re)seeded on)
+INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status) VALUES
+(6, 1, 13, CURRENT_DATE + 1, '09:00:00', 'SCHEDULED_VISIT', 'Follow-up consultation', 'Follow-up consultation', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE + 1, '10:30:00', 'SCHEDULED_VISIT', 'Chest pain follow-up', 'Chest pain follow-up', 'CONFIRMED'),
+(8, 1, 14, CURRENT_DATE + 2, '09:30:00', 'SCHEDULED_VISIT', 'Routine cardiology checkup', 'Routine cardiology checkup', 'CONFIRMED'),
+(6, 1, 14, CURRENT_DATE + 3, '14:00:00', 'SCHEDULED_VISIT', 'Blood pressure monitoring', 'Blood pressure monitoring', 'CONFIRMED'),
+(12, 1, 13, CURRENT_DATE + 4, '11:00:00', 'SCHEDULED_VISIT', 'Second opinion', 'Second opinion', 'CONFIRMED'),
+(7, 2, 5, CURRENT_DATE + 2, '09:00:00', 'SCHEDULED_VISIT', 'Skin rash consultation', 'Skin rash consultation', 'CONFIRMED'),
+(8, 2, 10, CURRENT_DATE + 3, '15:00:00', 'SCHEDULED_VISIT', 'Acne treatment follow-up', 'Acne treatment follow-up', 'CONFIRMED'),
+(6, 2, 10, CURRENT_DATE + 6, '14:30:00', 'SCHEDULED_VISIT', 'Dermatology checkup', 'Dermatology checkup', 'CONFIRMED'),
+(12, 2, 5, CURRENT_DATE + 7, '16:00:00', 'SCHEDULED_VISIT', 'Allergy consultation', 'Allergy consultation', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE + 9, '10:00:00', 'SCHEDULED_VISIT', 'Cardiac stress test review', 'Cardiac stress test review', 'CONFIRMED'),
+(8, 1, 14, CURRENT_DATE + 11, '15:30:00', 'SCHEDULED_VISIT', 'Post-treatment follow-up', 'Post-treatment follow-up', 'CONFIRMED'),
+(6, 1, 13, CURRENT_DATE + 13, '11:30:00', 'SCHEDULED_VISIT', 'Annual checkup', 'Annual checkup', 'CONFIRMED');
+
 -- 8. AI TRIAGE
 INSERT INTO ai_triage (appointment_id, urgency_score, priority_level) VALUES
 (2, 91, 'CRITICAL');
