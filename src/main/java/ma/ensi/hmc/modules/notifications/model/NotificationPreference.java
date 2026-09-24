@@ -30,8 +30,4 @@ public class NotificationPreference {
     @Builder.Default
     @Column(name = "email_enabled")
     private boolean emailEnabled = false;
-
-    @Builder.Default
-    @Column(name = "whatsapp_enabled")
-    private boolean whatsappEnabled = false;
 }

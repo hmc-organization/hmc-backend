@@ -18,7 +18,7 @@ public class NotificationManager {
 
     public void dispatchNotification(User user, String title, String message, String type) {
         NotificationPreference prefs = preferenceRepository.findById(user.getId())
-                .orElse(new NotificationPreference(user.getId(), user, true, true, false, false));
+                .orElse(new NotificationPreference(user.getId(), user, true, true, false));
 
         senders.forEach(sender -> {
             if (sender.supports("IN_APP") && prefs.isInAppEnabled()) {
@@ -28,9 +28,6 @@ public class NotificationManager {
                 sender.send(user, title, message, type);
             } 
             else if (sender.supports("SMS") && prefs.isSmsEnabled()) {
-                sender.send(user, title, message, type);
-            } 
-            else if (sender.supports("WHATSAPP") && prefs.isWhatsappEnabled()) {
                 sender.send(user, title, message, type);
             }
         });

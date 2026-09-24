@@ -28,7 +28,6 @@ public class NotificationPreferenceService {
                             .inAppEnabled(true)
                             .smsEnabled(true)
                             .emailEnabled(false)
-                            .whatsappEnabled(false)
                             .build();
                     newPrefs.setUser(user);
                     return preferenceRepository.save(newPrefs);
@@ -36,7 +35,7 @@ public class NotificationPreferenceService {
     }
 
     @Transactional
-    public NotificationPreference updatePreferences(Long userId, boolean sms, boolean email, boolean wa) {
+    public NotificationPreference updatePreferences(Long userId, boolean sms, boolean email) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
 
@@ -44,14 +43,13 @@ public class NotificationPreferenceService {
             throw new ConflictException("You must add an email address to your profile information before enabling Email notifications.");
         }
 
-        if ((sms || wa) && (user.getPhone() == null || user.getPhone().trim().isEmpty())) {
-            throw new ConflictException("You must add a phone number to your profile information before enabling SMS or WhatsApp notifications.");
+        if (sms && (user.getPhone() == null || user.getPhone().trim().isEmpty())) {
+            throw new ConflictException("You must add a phone number to your profile information before enabling SMS notifications.");
         }
 
         NotificationPreference prefs = getPreferences(userId);
         prefs.setSmsEnabled(sms);
         prefs.setEmailEnabled(email);
-        prefs.setWhatsappEnabled(wa);
         prefs.setInAppEnabled(true);
 
         return preferenceRepository.save(prefs);
