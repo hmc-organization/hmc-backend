@@ -56,13 +56,8 @@ jwt:
   expiration: ${JWT_EXPIRATION:your_jwt_expiration_in_milliseconds_here}
 
 # ==========================================
-# NOTIFICATION APIS (WHATSAPP & SMS)
+# NOTIFICATION APIS (SMS)
 # ==========================================
-meta:
-  whatsapp:
-    token: ${META_WHATSAPP_TOKEN:your_token_here}
-    phone-id: ${META_WHATSAPP_PHONE_ID:your_phone_id_here}
-
 vonage:
   api-key: ${VONAGE_API_KEY:your_api_key_here}
   api-secret: ${VONAGE_API_SECRET:your_api_secret_here}
