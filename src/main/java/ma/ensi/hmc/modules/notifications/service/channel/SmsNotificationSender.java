@@ -52,7 +52,7 @@ public class SmsNotificationSender implements NotificationSender {
 
         try {
             String formattedPhone = formatPhoneNumber(user.getPhone());
-            String smsBody = "HMC Alert [" + type + "]: " + title;
+            String smsBody = "HMC - " + title + ": " + message;
 
             String url = "https://rest.nexmo.com/sms/json";
 
