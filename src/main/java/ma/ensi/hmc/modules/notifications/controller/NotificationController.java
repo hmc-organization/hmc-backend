@@ -61,8 +61,7 @@ public class NotificationController {
         NotificationPreference updated = preferenceService.updatePreferences(
                 currentUser.getId(),
                 dto.isSmsEnabled(),
-                dto.isEmailEnabled(),
-                dto.isWhatsappEnabled()
+                dto.isEmailEnabled()
         );
 
         return ResponseEntity.ok(SuccessResponse.<NotificationPreference>builder()

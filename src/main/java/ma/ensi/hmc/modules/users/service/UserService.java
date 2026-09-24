@@ -11,7 +11,6 @@ import ma.ensi.hmc.modules.infrastructure.service.InfrastructureService;
 import ma.ensi.hmc.modules.notifications.model.NotificationPreference;
 import ma.ensi.hmc.modules.notifications.repository.NotificationPreferenceRepository;
 import ma.ensi.hmc.modules.users.dto.ChangePasswordRequest;
-import ma.ensi.hmc.modules.users.dto.PatientRegistrationRequest;
 import ma.ensi.hmc.modules.users.dto.UserDTO;
 import ma.ensi.hmc.modules.users.model.*;
 import ma.ensi.hmc.modules.users.repository.DoctorRepository;
@@ -30,7 +29,6 @@ import java.io.IOException;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.google.zxing.BarcodeFormat;
@@ -93,82 +91,6 @@ public class UserService {
             users = userRepository.findAll(pageable);
         }
         return users.map(this::mapToDTO);
-    }
-
-    @Transactional
-    public UserDTO createPatient(PatientRegistrationRequest dto) {
-        String phone = dto.getPhone().trim();
-        if (userRepository.existsByPhone(phone)) {
-            throw new RuntimeException("Phone number already exists!");
-        }
-
-        String email = dto.getEmail() == null || dto.getEmail().trim().isEmpty()
-                ? null : dto.getEmail().trim();
-        if (email != null && userRepository.existsByEmail(email)) {
-            throw new RuntimeException("Email already exists!");
-        }
-        if (dto.getCin() != null && !dto.getCin().trim().isEmpty()
-                && patientRepository.existsByCin(dto.getCin().trim())) {
-            throw new RuntimeException("CIN already exists!");
-        }
-
-        Patient patient = new Patient();
-        patient.setFirstName(dto.getFirstName().trim());
-        patient.setLastName(dto.getLastName().trim());
-        patient.setPhone(phone);
-        patient.setEmail(email);
-        patient.setRole(Role.PATIENT);
-        patient.setStatus(Status.ACTIVE);
-        patient.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
-        patient.setCin(dto.getCin() == null || dto.getCin().trim().isEmpty() ? null : dto.getCin().trim());
-        patient.setDateOfBirth(dto.getDateOfBirth());
-        patient.setGender(dto.getGender() == null || dto.getGender().trim().isEmpty()
-                ? null : Gender.valueOf(dto.getGender().toUpperCase()));
-        patient.setAddress(dto.getAddress() == null || dto.getAddress().trim().isEmpty()
-                ? null : dto.getAddress().trim());
-
-        User savedPatient = userRepository.save(patient);
-        NotificationPreference defaultPrefs = NotificationPreference.builder()
-                .userId(savedPatient.getId())
-                .inAppEnabled(true)
-                .smsEnabled(true)
-                .emailEnabled(false)
-                .whatsappEnabled(false)
-                .build();
-        defaultPrefs.setUser(savedPatient);
-        notificationPreferenceRepository.save(defaultPrefs);
-        return mapToDTO(savedPatient);
-    }
-
-    @Transactional
-    public UserDTO updatePatient(Long id, PatientRegistrationRequest dto) {
-        Patient patient = patientRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Patient not found"));
-
-        if (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()
-                && !dto.getEmail().trim().equals(patient.getEmail())
-                && userRepository.existsByEmail(dto.getEmail().trim())) {
-            throw new RuntimeException("Email already exists!");
-        }
-        if (!dto.getPhone().trim().equals(patient.getPhone())
-                && userRepository.existsByPhone(dto.getPhone().trim())) {
-            throw new RuntimeException("Phone number already exists!");
-        }
-        if (!dto.getCin().equals(patient.getCin()) && patientRepository.existsByCin(dto.getCin())) {
-            throw new RuntimeException("CIN already exists!");
-        }
-
-        patient.setFirstName(dto.getFirstName().trim());
-        patient.setLastName(dto.getLastName().trim());
-        patient.setPhone(dto.getPhone().trim());
-        patient.setEmail(dto.getEmail() == null || dto.getEmail().trim().isEmpty() ? null : dto.getEmail().trim());
-        patient.setCin(dto.getCin().trim());
-        patient.setDateOfBirth(dto.getDateOfBirth());
-        patient.setGender(dto.getGender() == null || dto.getGender().trim().isEmpty()
-                ? null : Gender.valueOf(dto.getGender().toUpperCase()));
-        patient.setAddress(dto.getAddress() == null || dto.getAddress().trim().isEmpty()
-                ? null : dto.getAddress().trim());
-        return mapToDTO(userRepository.save(patient));
     }
 
     public UserDTO getUserById(Long id, Principal principal) {
@@ -245,7 +167,6 @@ public class UserService {
                 .inAppEnabled(true)
                 .smsEnabled(true)
                 .emailEnabled(false)
-                .whatsappEnabled(false)
                 .build();
         defaultPrefs.setUser(savedUser);
         notificationPreferenceRepository.save(defaultPrefs);
@@ -360,7 +281,7 @@ public class UserService {
         }
 
         UserDTO resultDTO = mapToDTO(savedUser);
-        String newToken = jwtService.generateToken(savedUser);
+        String newToken = jwtService.generateToken(savedUser); 
         resultDTO.setToken(newToken); 
 
         return resultDTO;

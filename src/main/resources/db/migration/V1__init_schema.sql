@@ -179,7 +179,6 @@ CREATE TABLE notification_preferences (
     in_app_enabled BOOLEAN DEFAULT TRUE,
     sms_enabled BOOLEAN DEFAULT TRUE,
     email_enabled BOOLEAN DEFAULT FALSE,
-    whatsapp_enabled BOOLEAN DEFAULT FALSE,
     CONSTRAINT fk_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -392,9 +391,9 @@ INSERT INTO prescriptions (patient_id, doctor_id, medication, dosage, duration, 
 (6, 13, 'Amoxicillin 500mg', '1 tablet / 8 hours', '7 days', 'Complete the full course', 'EXPIRED');
 
 -- 10. NOTIFICATIONS PREFERENCES SEED DATA
-INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled, whatsapp_enabled)
-SELECT id, TRUE, TRUE, (id = 6), FALSE
-FROM users
+INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled)
+SELECT id, TRUE, TRUE, FALSE 
+FROM users 
 WHERE id NOT IN (SELECT user_id FROM notification_preferences);
 
 -- 11. NOTIFICATIONS SEED DATA
