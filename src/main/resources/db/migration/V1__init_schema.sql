@@ -286,13 +286,25 @@ INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provi
 (10, 'Yassine', 'El Idrissi', 'yassine.idrissi@hmc.ma', '0600000010', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (11, 'Salma', 'Bennani', 'salma.bennani@hmc.ma', '0600000011', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (12, 'Google', 'Patient', 'google@hmc.ma', '0600000012', NULL, 'GOOGLE', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(13, 'Dr', 'Interne', 'interne@hmc.ma', '0600000013', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(14, 'Dr', 'Resident', 'resident@hmc.ma', '0600000014', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(15, 'Dr', 'Assistant', 'assistant@hmc.ma', '0600000015', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(16, 'Dr', 'Agrege', 'agrege@hmc.ma', '0600000016', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(17, 'Dr', 'Chef', 'chef@hmc.ma', '0600000017', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(13, 'Karim', 'Ziani', 'karim.ziani@hmc.ma', '0600000013', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(14, 'Yasmine', 'Idrissi', 'yasmine.idrissi@hmc.ma', '0600000014', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(15, 'Nabil', 'Haddaoui', 'nabil.haddaoui@hmc.ma', '0600000015', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(16, 'Fatima Zahra', 'Benkirane', 'fatimazahra.benkirane@hmc.ma', '0600000016', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(17, 'Mohammed', 'Alami', 'mohammed.alami@hmc.ma', '0600000017', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (18, 'Leila', 'Fassi', 'leila.fassi@hmc.ma', '0600000018', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(19, 'Rachid', 'Belhaj', 'rachid.belhaj@hmc.ma', '0600000019', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
+(19, 'Rachid', 'Belhaj', 'rachid.belhaj@hmc.ma', '0600000019', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+-- Neurology doctors (Dept 3)
+(20, 'Sara', 'Amrani', 'sara.amrani@hmc.ma', '0600000020', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(21, 'Yassine', 'Bouzid', 'yassine.bouzid@hmc.ma', '0600000021', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(22, 'Amina', 'Fassi', 'amina.fassi@hmc.ma', '0600000022', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(23, 'Hicham', 'Tazi', 'hicham.tazi@hmc.ma', '0600000023', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(24, 'Nadia', 'Squalli', 'nadia.squalli@hmc.ma', '0600000024', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+-- Pediatrics doctors (Dept 4)
+(25, 'Omar', 'Ziani', 'omar.ziani@hmc.ma', '0600000025', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(26, 'Salma', 'Idrissi', 'salma.idrissi.2@hmc.ma', '0600000026', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(27, 'Khalid', 'Bennis', 'khalid.bennis@hmc.ma', '0600000027', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(28, 'Leila', 'Amrani', 'leila.amrani@hmc.ma', '0600000028', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(29, 'Rachid', 'Alaoui', 'rachid.alaoui@hmc.ma', '0600000029', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
 
 -- 2. PATIENTS (ONLY IDs of users who are PATIENT: 6, 7, 8, 9, 12)
 INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
@@ -302,12 +314,14 @@ INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
 (9, 'AB333444', '2001-02-15', 'MALE', 'Casablanca, Morocco'),
 (12, 'AB999888', '1990-01-01', 'MALE', 'Google Address');
 
--- 3. DEPARTMENTS (Cardiology ACTIVE, Dermatology INACTIVE)
+-- 3. DEPARTMENTS (all ACTIVE, all fully staffed with 5 grades)
 INSERT INTO departments (id, name, status) VALUES
 (1, 'Cardiology', 'ACTIVE'),
-(2, 'Dermatology', 'ACTIVE');
+(2, 'Dermatology', 'ACTIVE'),
+(3, 'Neurology', 'ACTIVE'),
+(4, 'Pediatrics', 'ACTIVE');
 
--- 4. DOCTORS (ONLY IDs of users who are DOCTOR: 5, 10, 11, 13, 14, 15, 16, 17)
+-- 4. DOCTORS (ONLY IDs of users who are DOCTOR)
 INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade) VALUES
 -- Cardiology Doctors (Dept 1) - Fulfills 5 grades -> department ACTIVE
 (13, 1, 'Cardiology', 'DOC-INT-01', 'INTERNE'),
@@ -315,12 +329,24 @@ INSERT INTO doctors (id, department_id, specialty, license_number, doctor_grade)
 (15, 1, 'Cardiology', 'DOC-ASS-01', 'PROF_ASSISTANT'),
 (16, 1, 'Cardiology', 'DOC-AGR-01', 'PROF_AGREGE'),
 (17, 1, 'Cardiology', 'DOC-CHE-01', 'CHEF_DE_SERVICE'),
--- Dermatology Doctors (Dept 2) - only 3/5 grades -> department stays INACTIVE
+-- Dermatology Doctors (Dept 2) - Fulfills 5 grades -> department ACTIVE
 (5, 2, 'Dermatology', 'DOC-DERM-01', 'INTERNE'),
 (10, 2, 'Dermatology', 'DOC-DERM-02', 'RESIDENT'),
 (11, 2, 'Dermatology', 'DOC-DERM-03', 'PROF_ASSISTANT'),
 (18, 2, 'Dermatology', 'DOC-DERM-04', 'PROF_AGREGE'),
-(19, 2, 'Dermatology', 'DOC-DERM-05', 'CHEF_DE_SERVICE');
+(19, 2, 'Dermatology', 'DOC-DERM-05', 'CHEF_DE_SERVICE'),
+-- Neurology Doctors (Dept 3) - Fulfills 5 grades -> department ACTIVE
+(20, 3, 'Neurology', 'DOC-NEU-01', 'INTERNE'),
+(21, 3, 'Neurology', 'DOC-NEU-02', 'RESIDENT'),
+(22, 3, 'Neurology', 'DOC-NEU-03', 'PROF_ASSISTANT'),
+(23, 3, 'Neurology', 'DOC-NEU-04', 'PROF_AGREGE'),
+(24, 3, 'Neurology', 'DOC-NEU-05', 'CHEF_DE_SERVICE'),
+-- Pediatrics Doctors (Dept 4) - Fulfills 5 grades -> department ACTIVE
+(25, 4, 'Pediatrics', 'DOC-PED-01', 'INTERNE'),
+(26, 4, 'Pediatrics', 'DOC-PED-02', 'RESIDENT'),
+(27, 4, 'Pediatrics', 'DOC-PED-03', 'PROF_ASSISTANT'),
+(28, 4, 'Pediatrics', 'DOC-PED-04', 'PROF_AGREGE'),
+(29, 4, 'Pediatrics', 'DOC-PED-05', 'CHEF_DE_SERVICE');
 
 -- 5. CONSULTATION ROOMS
 --    2 consultation rooms (no beds) + 4 urgency-family rooms, no more blocks
@@ -392,8 +418,8 @@ INSERT INTO prescriptions (patient_id, doctor_id, medication, dosage, duration, 
 
 -- 10. NOTIFICATIONS PREFERENCES SEED DATA
 INSERT INTO notification_preferences (user_id, in_app_enabled, sms_enabled, email_enabled)
-SELECT id, TRUE, TRUE, FALSE 
-FROM users 
+SELECT id, TRUE, TRUE, (id = 6)
+FROM users
 WHERE id NOT IN (SELECT user_id FROM notification_preferences);
 
 -- 11. NOTIFICATIONS SEED DATA
