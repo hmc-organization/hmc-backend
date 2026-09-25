@@ -11,6 +11,7 @@ import java.time.LocalTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AppointmentCreateRequest {
+    private Long patientId; // only used by the reception scheduling endpoint
     private Long departmentId;
     private Long doctorId;
     private LocalDate appointmentDate;
