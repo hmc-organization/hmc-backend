@@ -77,7 +77,7 @@ public class GlobalExceptionHandler {
         SuccessResponse<Void> response = SuccessResponse.<Void>builder()
                 .status(HttpStatus.BAD_REQUEST.value())
                 .title("Validation Error")
-                .message("An unexpected error occurred")
+                .message(ex.getMessage() != null ? ex.getMessage() : "An unexpected error occurred")
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);

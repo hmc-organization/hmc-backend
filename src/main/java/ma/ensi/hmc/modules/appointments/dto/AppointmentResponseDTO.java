@@ -16,6 +16,8 @@ import java.time.LocalTime;
 public class AppointmentResponseDTO {
     private Long id;
     private String reference;
+    private Long patientId;
+    private String patientName;
     private Long departmentId;
     private String departmentName;
     private Long doctorId;

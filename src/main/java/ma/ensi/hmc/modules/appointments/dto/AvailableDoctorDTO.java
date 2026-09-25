@@ -15,4 +15,6 @@ public class AvailableDoctorDTO {
     private String lastName;
     private String specialty;
     private String grade;
+    private Long departmentId;
+    private String departmentName;
 }
