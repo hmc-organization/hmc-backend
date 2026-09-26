@@ -103,19 +103,26 @@ public class AppointmentService {
     }
 
     public List<AvailableSlotDTO> getAvailableSlots(Long doctorId, LocalDate date) {
+        return getAvailableSlots(doctorId, date, true);
+    }
+
+    public List<AvailableSlotDTO> getAvailableSlots(Long doctorId, LocalDate date, boolean restrictToJuniorGrades) {
         if (doctorId == null || date == null) {
             throw new RuntimeException("doctorId and date are required");
         }
         Doctor doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
-        if (SCHEDULED_VISIT_GRADES.stream().noneMatch(g -> g == doctor.getGrade())) {
+        if (restrictToJuniorGrades && SCHEDULED_VISIT_GRADES.stream().noneMatch(g -> g == doctor.getGrade())) {
             throw new RuntimeException("This doctor is not available for scheduled consultations");
         }
         if (date.isBefore(LocalDate.now())) {
             throw new RuntimeException("Cannot fetch slots for a past date");
         }
 
-        if (date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY) {
+        boolean closed = restrictToJuniorGrades
+                ? (date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY)
+                : date.getDayOfWeek() == DayOfWeek.SUNDAY;
+        if (closed) {
             return List.of();
         }
 
@@ -358,6 +365,7 @@ public class AppointmentService {
                 .doctorGrade(a.getDoctor() != null && a.getDoctor().getGrade() != null ? a.getDoctor().getGrade().getLabel() : null)
                 .appointmentDate(a.getAppointmentDate())
                 .appointmentTime(a.getAppointmentTime())
+                .type(a.getType() != null ? a.getType().name() : null)
                 .reason(a.getVisitReason())
                 .status(a.getStatus() != null ? a.getStatus().name() : null)
                 .createdAt(a.getCreatedAt())

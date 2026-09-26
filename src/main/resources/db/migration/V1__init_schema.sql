@@ -222,6 +222,20 @@ CREATE TABLE medical_records (
     CONSTRAINT fk_medical_record_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
 );
 
+CREATE TABLE patient_documents (
+    id BIGSERIAL PRIMARY KEY,
+    patient_id BIGINT NOT NULL,
+    uploaded_by_doctor_id BIGINT,
+    file_name VARCHAR(255) NOT NULL,
+    file_url VARCHAR(500) NOT NULL,
+    file_type VARCHAR(20), -- 'PDF', 'IMG', 'OTHER'
+    cloudinary_public_id VARCHAR(255),
+    cloudinary_resource_type VARCHAR(20),
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_doc_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
+    CONSTRAINT fk_doc_doctor FOREIGN KEY (uploaded_by_doctor_id) REFERENCES doctors(id) ON DELETE SET NULL
+);
+
 CREATE TABLE allergies (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) UNIQUE NOT NULL
@@ -447,7 +461,16 @@ WHERE id NOT IN (SELECT user_id FROM notification_preferences);
 INSERT INTO notifications (user_id, title, message, type, is_read, created_at) VALUES
 (6, 'Critical triage alert', 'Claire Martin (RDV-901) — low O₂ saturation detected.', 'CRITICAL', FALSE, CURRENT_TIMESTAMP - INTERVAL '3 minutes'),
 (6, 'Appointment confirmed', 'Your appointment tomorrow at 10:00 AM with Dr. Jenkins has been confirmed.', 'INFO', FALSE, CURRENT_TIMESTAMP - INTERVAL '1 hour'),
-(6, 'Prescription ready', 'Atorvastatin 20mg is ready for pickup at the hospital pharmacy.', 'SUCCESS', TRUE, CURRENT_TIMESTAMP - INTERVAL '3 hours');
+(6, 'Prescription ready', 'Atorvastatin 20mg is ready for pickup at the hospital pharmacy.', 'SUCCESS', TRUE, CURRENT_TIMESTAMP - INTERVAL '3 hours'),
+(5, 'Critical triage alert', 'Claire Martin (RDV-901) — low O₂ saturation detected.', 'CRITICAL', FALSE, CURRENT_TIMESTAMP - INTERVAL '3 minutes'),
+(5, 'AI Triage Queue', '4 patients are waiting for triage review.', 'WARNING', FALSE, CURRENT_TIMESTAMP - INTERVAL '20 minutes');
+
+-- 11b. TODAY'S APPOINTMENTS FOR DOCTOR 5 (Dr. Sarah Jenkins / Dermatology) so "My Agenda" has real data out of the box
+INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status, started_at, ended_at) VALUES
+(6, 2, 5, CURRENT_DATE, '09:15:00', 'FOLLOW_UP', 'Follow-up', 'Follow-up', 'COMPLETED', CURRENT_TIMESTAMP - INTERVAL '4 hours', CURRENT_TIMESTAMP - INTERVAL '3 hours 42 minutes'),
+(7, 2, 5, CURRENT_DATE, '10:30:00', 'CONSULTATION', 'Skin rash follow-up', 'Skin rash follow-up', 'CONFIRMED', NULL, NULL),
+(8, 2, 5, CURRENT_DATE, '11:00:00', 'CONSULTATION', 'Acne treatment', 'Acne treatment', 'CONFIRMED', NULL, NULL),
+(12, 2, 5, CURRENT_DATE, '11:45:00', 'CONSULTATION', 'Cancelled - patient rescheduled', 'Cancelled - patient rescheduled', 'CANCELLED', NULL, NULL);
 
 -- RESET SEQUENCES
 SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));

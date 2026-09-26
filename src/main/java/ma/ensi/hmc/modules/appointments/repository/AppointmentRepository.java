@@ -48,4 +48,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findByTypeAndCurrentStageNotOrderByIdAsc(AppointmentType type, AppointmentStage excludedStage);
 
     List<Appointment> findByDoctor_IdAndAppointmentDateBetween(Long doctorId, LocalDate start, LocalDate end);
+
+    List<Appointment> findByTypeAndCurrentStageOrderByCreatedAtAsc(AppointmentType type, AppointmentStage stage);
+
+    boolean existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeInAndStatusNot(
+            Long doctorId, LocalDate date, LocalTime time, List<AppointmentType> types, AppointmentStatus excludedStatus);
 }

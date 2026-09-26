@@ -21,7 +21,7 @@ import java.util.List;
 @RequestMapping("/api/appointments/schedule")
 @CrossOrigin(origins = "http://localhost:4200")
 @RequiredArgsConstructor
-@Tag(name = "Reception Scheduling", description = "Cross-doctor appointment calendar for front-desk staff")
+@Tag(name = "Reception Scheduling", description = "Cross-doctor appointment calendar for front-desk staff and doctors")
 @PreAuthorize("isAuthenticated() and hasAnyAuthority('RECEPTIONIST', 'DIRECTOR')")
 public class ReceptionAppointmentController {
 
@@ -29,6 +29,7 @@ public class ReceptionAppointmentController {
 
     @Operation(summary = "List all doctors (any grade), optionally filtered by department, for the reception booking form")
     @GetMapping("/doctors")
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('RECEPTIONIST', 'DIRECTOR', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<List<AvailableDoctorDTO>>> getAllDoctors(
             @RequestParam(required = false) Long departmentId) {
         List<AvailableDoctorDTO> doctors = appointmentService.getAllDoctorsForReception(departmentId);
@@ -43,6 +44,7 @@ public class ReceptionAppointmentController {
 
     @Operation(summary = "List appointments across all doctors for a date range (day/week/month calendar), optionally filtered by doctor or department")
     @GetMapping
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('RECEPTIONIST', 'DIRECTOR', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<List<AppointmentResponseDTO>>> getSchedule(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
@@ -60,6 +62,7 @@ public class ReceptionAppointmentController {
 
     @Operation(summary = "Get any appointment by id (front-desk view, not restricted to the caller's own appointments)")
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('RECEPTIONIST', 'DIRECTOR', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<AppointmentResponseDTO>> getAppointmentById(@PathVariable Long id) {
         AppointmentResponseDTO appointment = appointmentService.getAppointmentByIdForReception(id);
         return ResponseEntity.ok(SuccessResponse.<AppointmentResponseDTO>builder()

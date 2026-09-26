@@ -353,9 +353,9 @@ public class DoctorWorkspaceService {
     public DoctorAgendaAppointmentDTO scheduleFollowUp(String doctorEmail, Long appointmentId, FollowUpRequest request) {
         Appointment original = getOwnedAppointment(doctorEmail, appointmentId);
 
-        if (appointmentRepository.existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeAndStatusNot(
+        if (appointmentRepository.existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeInAndStatusNot(
                 original.getDoctor().getId(), request.getDate(), request.getTime(),
-                AppointmentType.FOLLOW_UP, AppointmentStatus.CANCELLED)) {
+                java.util.List.of(AppointmentType.CONSULTATION, AppointmentType.FOLLOW_UP), AppointmentStatus.CANCELLED)) {
             throw new ConflictException("This slot was just booked, please choose another one");
         }
 

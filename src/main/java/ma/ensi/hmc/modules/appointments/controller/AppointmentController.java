@@ -58,10 +58,14 @@ public class AppointmentController {
 
     @Operation(summary = "List available time slots for a doctor on a given date")
     @GetMapping("/available-slots")
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('PATIENT', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<List<AvailableSlotDTO>>> getAvailableSlots(
+            Authentication authentication,
             @RequestParam Long doctorId,
             @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate date) {
-        List<AvailableSlotDTO> slots = appointmentService.getAvailableSlots(doctorId, date);
+        boolean isDoctor = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("DOCTOR"));
+        List<AvailableSlotDTO> slots = appointmentService.getAvailableSlots(doctorId, date, !isDoctor);
         return ResponseEntity.ok(SuccessResponse.<List<AvailableSlotDTO>>builder()
                 .status(200)
                 .title("Success")
