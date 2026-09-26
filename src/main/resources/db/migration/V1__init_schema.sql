@@ -333,12 +333,12 @@ CREATE TABLE security_audit_logs (
 
 -- 1. USERS
 INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provider, profile_image_url, is_2fa_enabled, role, status) VALUES
-(1, 'Marouan', 'Khabali', 'it.manager@hmc.ma', '0600000001', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_MANAGER', 'ACTIVE'),
+(1, 'Ayoub', 'Amrani', 'it.manager@hmc.ma', '0600000001', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_MANAGER', 'ACTIVE'),
 (2, 'Amina', 'Bennani', 'receptionist@hmc.ma', '0600000002', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'RECEPTIONIST', 'ACTIVE'),
 (3, 'Karim', 'Tazi', 'director@hmc.ma', '0600000003', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DIRECTOR', 'ACTIVE'),
 (4, 'Mehdi', 'Idrissi', 'it.dev@hmc.ma', '0600000004', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_DEV', 'ACTIVE'),
 (5, 'Sarah', 'Jenkins', 'doctor@hmc.ma', '0600000005', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(6, 'Youssef', 'Alaoui', 'marouankhabali36@gmail.com', '0600657767', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(6, 'Youssef', 'Alaoui', 'youssef.alaoi@hmc.ma', '0675637823', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
 (7, 'Omar', 'Amrani', 'omar.amrani@hmc.ma', '0600000007', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, TRUE, 'PATIENT', 'ACTIVE'),
 (8, 'Nadia', 'El Mansouri', 'nadia.mansouri@hmc.ma', '0600000008', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
 (9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'INACTIVE'),
