@@ -39,6 +39,12 @@ server:
   port: 8080
 
 app:
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  backend-url: ${BACKEND_URL:http://localhost:8080}
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${OLLAMA_MODEL:biomistral}
+    timeout-minutes: 5
   google-client-id: ${GOOGLE_CLIENT_ID:GOOGLE_CLIENT_ID.apps.googleusercontent.com}
   cloudinary-logo-url: ${CLOUDINARY_LOGO_URL:https://res.cloudinary.com/demo/image/upload/v1/hmc-logo.png}
   cloudinary:
@@ -61,3 +67,20 @@ jwt:
 vonage:
   api-key: ${VONAGE_API_KEY:your_api_key_here}
   api-secret: ${VONAGE_API_SECRET:your_api_secret_here}
+
+# ==========================================
+# LOGGING (Fichier)
+# ==========================================
+logging:
+  file:
+    name: logs/hmc-backend.log
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+  level:
+    root: INFO
+    ma.ensi.hmc: INFO
