@@ -1,5 +1,6 @@
 package ma.ensi.hmc.core.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.modules.users.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
@@ -24,10 +25,15 @@ public class ApplicationConfig {
     private final UserRepository userRepository;
 
     @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper();
+    }
+
+    @Bean
     public UserDetailsService userDetailsService() {
         return identifier -> {
             ma.ensi.hmc.modules.users.model.User user;
-            
+
             if (identifier.contains("@")) {
                 user = userRepository.findByEmail(identifier)
                         .orElseThrow(() -> new UsernameNotFoundException("User not found by email: " + identifier));
