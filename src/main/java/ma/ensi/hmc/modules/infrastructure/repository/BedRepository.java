@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface BedRepository extends JpaRepository<Bed, Long> {
@@ -16,4 +17,7 @@ public interface BedRepository extends JpaRepository<Bed, Long> {
     long countByRoom_IdAndStatus(Long roomId, BedStatus status);
 
     long countByStatus(BedStatus status);
+
+    // ✅ ZID HAD L-METHODE HNA:
+    Optional<Bed> findByIdAndStatus(Long id, BedStatus status);
 }
