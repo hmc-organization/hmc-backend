@@ -51,6 +51,9 @@ public class AuthService {
     @Value("${app.security.lockout-duration-hours:1}")
     private int lockoutDurationHours;
 
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
     public AuthResponse register(RegisterRequest request) {
         if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
             if (userRepository.existsByEmail(request.getEmail())) {
@@ -246,7 +249,7 @@ public class AuthService {
         user.setTokenExpirationDate(LocalDateTime.now().plusMinutes(15));
         userRepository.save(user);
 
-        String resetLink = "http://localhost:4200/reset-password?token=" + resetToken;
+        String resetLink = frontendUrl + "/reset-password?token=" + resetToken;
 
         try {
             MimeMessage message = mailSender.createMimeMessage();

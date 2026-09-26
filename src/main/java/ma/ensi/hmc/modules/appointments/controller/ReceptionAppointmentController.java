@@ -19,7 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/appointments/schedule")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${app.frontend-url}")
 @RequiredArgsConstructor
 @Tag(name = "Reception Scheduling", description = "Cross-doctor appointment calendar for front-desk staff")
 @PreAuthorize("isAuthenticated() and hasAnyAuthority('RECEPTIONIST', 'DIRECTOR')")

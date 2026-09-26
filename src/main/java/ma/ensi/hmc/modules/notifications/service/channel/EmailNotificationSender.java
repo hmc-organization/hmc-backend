@@ -23,6 +23,9 @@ public class EmailNotificationSender implements NotificationSender {
     @Value("${spring.mail.username:noreply@hmc.ma}")
     private String fromEmail;
 
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
     @Override
     public boolean supports(String channel) {
         return "EMAIL".equalsIgnoreCase(channel);
@@ -36,7 +39,6 @@ public class EmailNotificationSender implements NotificationSender {
 
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
-            // true = multipart message, UTF-8 = encoding
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
 
             helper.setFrom(fromEmail);
@@ -44,7 +46,7 @@ public class EmailNotificationSender implements NotificationSender {
             helper.setSubject("HMC: " + title);
 
             String htmlContent = buildHtmlTemplate(user.getFirstName(), title, message, type);
-            helper.setText(htmlContent, true); // true = isHtml
+            helper.setText(htmlContent, true); 
 
             mailSender.send(mimeMessage);
             log.info("📧 HTML EMAIL sent successfully to: {}", user.getEmail());
@@ -54,12 +56,11 @@ public class EmailNotificationSender implements NotificationSender {
     }
 
     private String buildHtmlTemplate(String name, String title, String message, String type) {
-        // Dynamic border and text color based on Notification Type
         String color = switch (type != null ? type.toUpperCase() : "INFO") {
-            case "CRITICAL" -> "#ef4444"; // red-500
-            case "SUCCESS" -> "#10b981";  // emerald-500
-            case "WARNING" -> "#f59e0b";  // amber-500
-            default -> "#0ea5e9";         // sky-500 (INFO)
+            case "CRITICAL" -> "#ef4444"; 
+            case "SUCCESS" -> "#10b981";  
+            case "WARNING" -> "#f59e0b";  
+            default -> "#0ea5e9";         
         };
 
         return """
@@ -89,7 +90,7 @@ public class EmailNotificationSender implements NotificationSender {
                         </p>
                         
                         <div style="text-align: center;">
-                            <a href="http://localhost:4200/login" style="display: inline-block; background-color: #0ea5e9; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: 600; font-size: 15px;">
+                            <a href="%s/login" style="display: inline-block; background-color: #0ea5e9; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: 600; font-size: 15px;">
                                 Open Dashboard
                             </a>
                         </div>
@@ -105,6 +106,6 @@ public class EmailNotificationSender implements NotificationSender {
                 </div>
             </body>
             </html>
-            """.formatted(logoUrl, name, color, color, title, message);
+            """.formatted(logoUrl, name, color, color, title, message, frontendUrl); // Added frontendUrl
     }
 }
