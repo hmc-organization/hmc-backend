@@ -120,7 +120,7 @@ public class AppointmentService {
         }
 
         Set<LocalTime> bookedTimes = appointmentRepository
-                .findByDoctor_IdAndAppointmentDateAndTypeAndStatusNot(doctorId, date, AppointmentType.SCHEDULED_VISIT, AppointmentStatus.CANCELLED)
+                .findByDoctor_IdAndAppointmentDateAndTypeAndStatusNot(doctorId, date, AppointmentType.CONSULTATION, AppointmentStatus.CANCELLED)
                 .stream()
                 .map(Appointment::getAppointmentTime)
                 .collect(Collectors.toSet());
@@ -202,7 +202,7 @@ public class AppointmentService {
 
         if (appointmentRepository.existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeAndStatusNot(
                 doctor.getId(), req.getAppointmentDate(), req.getAppointmentTime(),
-                AppointmentType.SCHEDULED_VISIT, AppointmentStatus.CANCELLED)) {
+                AppointmentType.CONSULTATION, AppointmentStatus.CANCELLED)) {
             throw new ConflictException("This slot was just booked, please choose another one");
         }
 
@@ -213,7 +213,7 @@ public class AppointmentService {
         appointment.setAppointmentDate(req.getAppointmentDate());
         appointment.setAppointmentTime(req.getAppointmentTime());
         appointment.setIsReserveSlot(false);
-        appointment.setType(AppointmentType.SCHEDULED_VISIT);
+        appointment.setType(AppointmentType.CONSULTATION);
         appointment.setVisitReason(reason);
         appointment.setEnteredSymptoms(reason);
         appointment.setStatus(AppointmentStatus.CONFIRMED);

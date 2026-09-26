@@ -3,6 +3,7 @@ package ma.ensi.hmc.modules.appointments.model;
 import jakarta.persistence.*;
 import lombok.*;
 import ma.ensi.hmc.modules.departments.model.Department;
+import ma.ensi.hmc.modules.infrastructure.model.Bed;
 import ma.ensi.hmc.modules.users.model.Doctor;
 import ma.ensi.hmc.modules.users.model.Patient;
 
@@ -32,8 +33,13 @@ public class Appointment {
     @JoinColumn(name = "doctor_id")
     private Doctor doctor;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "current_stage")
-    private String currentStage = "WAITING";
+    private AppointmentStage currentStage = AppointmentStage.WAITING;
+
+    @ManyToOne
+    @JoinColumn(name = "bed_id")
+    private Bed bed;
 
     @Column(name = "appointment_date", nullable = false)
     private LocalDate appointmentDate;
@@ -58,4 +64,10 @@ public class Appointment {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    @Column(name = "started_at")
+    private LocalDateTime startedAt;
+
+    @Column(name = "ended_at")
+    private LocalDateTime endedAt;
 }
