@@ -19,7 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/departments")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${app.frontend-url}")
 @RequiredArgsConstructor
 @Tag(name = "Departments", description = "CRUD operations for hospital departments (IT_MANAGER, DIRECTOR only)")
 @PreAuthorize("isAuthenticated() and hasAnyAuthority('IT_MANAGER', 'DIRECTOR')")

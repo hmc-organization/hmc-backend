@@ -29,4 +29,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findByAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAsc(
             LocalDate start, LocalDate end);
+
+    // ✅ METHODES JDAD: L-Validation dyal 1 RDV par Département
+    boolean existsByPatient_IdAndDepartment_IdAndTypeAndStatusIn(
+            Long patientId, Long departmentId, AppointmentType type, List<AppointmentStatus> statuses);
+
+    // ✅ METHODES JDAD: L-Scheduler d-l-lil
+    List<Appointment> findByTypeAndStatusInOrderByCreatedAtAsc(
+            AppointmentType type, List<AppointmentStatus> statuses);
+
+    List<Appointment> findByTypeAndEmergencyEnRouteFalseAndStatusInOrderByCreatedAtAsc(
+            AppointmentType type, List<AppointmentStatus> statuses);
 }

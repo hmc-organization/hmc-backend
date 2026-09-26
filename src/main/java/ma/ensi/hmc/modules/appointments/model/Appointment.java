@@ -3,6 +3,7 @@ package ma.ensi.hmc.modules.appointments.model;
 import jakarta.persistence.*;
 import lombok.*;
 import ma.ensi.hmc.modules.departments.model.Department;
+import ma.ensi.hmc.modules.infrastructure.model.Bed;
 import ma.ensi.hmc.modules.users.model.Doctor;
 import ma.ensi.hmc.modules.users.model.Patient;
 
@@ -32,6 +33,11 @@ public class Appointment {
     @JoinColumn(name = "doctor_id")
     private Doctor doctor;
 
+    // ✅ Added Bed relationship
+    @ManyToOne
+    @JoinColumn(name = "bed_id")
+    private Bed bed;
+
     @Column(name = "current_stage")
     private String currentStage = "WAITING";
 
@@ -58,4 +64,17 @@ public class Appointment {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    // ✅ Added missing urgency flow tracking fields
+    @Column(name = "emergency_en_route", nullable = false)
+    private Boolean emergencyEnRoute = false;
+
+    @Column(name = "submitted_at", nullable = false)
+    private LocalDateTime submittedAt;
+
+    @Column(name = "assigned_at")
+    private LocalDateTime assignedAt;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
 }
