@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface BedRepository extends JpaRepository<Bed, Long> {
@@ -18,4 +19,6 @@ public interface BedRepository extends JpaRepository<Bed, Long> {
     long countByStatus(BedStatus status);
 
     java.util.Optional<Bed> findFirstByRoom_IdAndStatusOrderByIdAsc(Long roomId, BedStatus status);
+
+    Optional<Bed> findByIdAndStatus(Long id, BedStatus status);
 }

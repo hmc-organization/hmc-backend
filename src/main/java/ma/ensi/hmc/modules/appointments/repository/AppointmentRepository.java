@@ -53,4 +53,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     boolean existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeInAndStatusNot(
             Long doctorId, LocalDate date, LocalTime time, List<AppointmentType> types, AppointmentStatus excludedStatus);
+
+    // ✅ METHODES JDAD: L-Validation dyal 1 RDV par Département
+    boolean existsByPatient_IdAndDepartment_IdAndTypeAndStatusIn(
+            Long patientId, Long departmentId, AppointmentType type, List<AppointmentStatus> statuses);
+
+    // ✅ METHODES JDAD: L-Scheduler d-l-lil
+    List<Appointment> findByTypeAndStatusInOrderByCreatedAtAsc(
+            AppointmentType type, List<AppointmentStatus> statuses);
+
+    List<Appointment> findByTypeAndEmergencyEnRouteFalseAndStatusInOrderByCreatedAtAsc(
+            AppointmentType type, List<AppointmentStatus> statuses);
 }

@@ -33,13 +33,13 @@ public class Appointment {
     @JoinColumn(name = "doctor_id")
     private Doctor doctor;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "current_stage")
-    private AppointmentStage currentStage = AppointmentStage.WAITING;
-
+    // ✅ Added Bed relationship
     @ManyToOne
     @JoinColumn(name = "bed_id")
     private Bed bed;
+
+    @Column(name = "current_stage")
+    private AppointmentStage currentStage = AppointmentStage.WAITING;
 
     @Column(name = "appointment_date", nullable = false)
     private LocalDate appointmentDate;
@@ -70,4 +70,17 @@ public class Appointment {
 
     @Column(name = "ended_at")
     private LocalDateTime endedAt;
+
+    // ✅ Added missing urgency flow tracking fields
+    @Column(name = "emergency_en_route", nullable = false)
+    private Boolean emergencyEnRoute = false;
+
+    @Column(name = "submitted_at", nullable = false)
+    private LocalDateTime submittedAt;
+
+    @Column(name = "assigned_at")
+    private LocalDateTime assignedAt;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
 }

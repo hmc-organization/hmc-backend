@@ -12,4 +12,5 @@ public interface AiTriageRepository extends JpaRepository<AiTriage, Long> {
     Optional<AiTriage> findByAppointment_Id(Long appointmentId);
 
     List<AiTriage> findByAppointment_IdIn(List<Long> appointmentIds);
+
 }

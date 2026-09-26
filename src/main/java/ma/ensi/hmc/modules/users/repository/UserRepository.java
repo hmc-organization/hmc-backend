@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -33,4 +34,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<User> searchByRole(@Param("search") String search, @Param("role") Role role, Pageable pageable);
 
     Page<User> findByRole(Role role, Pageable pageable);
+
+    // ✅ ZID HAD L-METHODE HNA (Kat-jib list mashi Page):
+    List<User> findAllByRole(Role role);
 }
