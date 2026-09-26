@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import ma.ensi.hmc.modules.appointments.model.AiTriage;
 import ma.ensi.hmc.modules.appointments.model.Appointment;
 import ma.ensi.hmc.modules.appointments.model.AppointmentDocument;
+import ma.ensi.hmc.modules.appointments.model.AppointmentStage;
 import ma.ensi.hmc.modules.appointments.model.AppointmentStatus;
 import ma.ensi.hmc.modules.appointments.model.AppointmentType;
 import ma.ensi.hmc.modules.appointments.repository.AiTriageRepository;
@@ -69,7 +70,7 @@ public class UrgentAppointmentScheduler {
 
     private void runAiTriagePhase() {
         List<Appointment> pendingTriage = appointmentRepository.findByTypeAndEmergencyEnRouteFalseAndStatusInOrderByCreatedAtAsc(
-                AppointmentType.URGENCY_VISIT, List.of(AppointmentStatus.TRIAGE_PENDING));
+                AppointmentType.CONSULTATION, List.of(AppointmentStatus.TRIAGE_PENDING));
 
         if (pendingTriage.isEmpty()) return;
 
@@ -94,9 +95,6 @@ public class UrgentAppointmentScheduler {
             triage.setEvaluatedBy("OLLAMA");
             aiTriageRepository.save(triage);
 
-            // ✅ Dynamic Delay 3la 7ssab Score d AI:
-            // Score >= 70 ➔ Qrib (Gheda)
-            // Score < 50  ➔ B3id (3 semain) bash n-khalliw blasa l-urgences w l-7alat l-khatra
             int score = result.score();
             SlotDateTime smartSlot = findSmartUrgentSlot(app.getDepartment().getId(), score);
             app.setAppointmentDate(smartSlot.date);
@@ -111,11 +109,11 @@ public class UrgentAppointmentScheduler {
         LocalDate candidateDate;
         
         if (urgencyScore >= 70) {
-            candidateDate = LocalDate.now().plusDays(1); // Qrib: Gheda
+            candidateDate = LocalDate.now().plusDays(1);
         } else if (urgencyScore >= 50) {
-            candidateDate = LocalDate.now().plusWeeks(1); // Motawassit: 1 semaine
+            candidateDate = LocalDate.now().plusWeeks(1);
         } else {
-            candidateDate = LocalDate.now().plusWeeks(3); // B3id: 3 semain bash n-khalliw blasa l-urgences
+            candidateDate = LocalDate.now().plusWeeks(3);
         }
         
         for (int dayOffset = 0; dayOffset < 60; dayOffset++) {
@@ -149,7 +147,7 @@ public class UrgentAppointmentScheduler {
 
     private void runAllocationPhase() {
         List<Appointment> allocationQueue = appointmentRepository.findByTypeAndStatusInOrderByCreatedAtAsc(
-                AppointmentType.URGENCY_VISIT, List.of(AppointmentStatus.WAITING_RECEPTION));
+                AppointmentType.CONSULTATION, List.of(AppointmentStatus.WAITING_RECEPTION));
 
         if (allocationQueue.isEmpty()) return;
 
@@ -187,7 +185,7 @@ public class UrgentAppointmentScheduler {
             if (assignedBed != null) {
                 app.setBed(assignedBed);
                 app.setStatus(AppointmentStatus.CONFIRMED);
-                app.setCurrentStage(stageForRoom(assignedBed.getRoom().getName()));
+                app.setCurrentStage(stageForRoom(assignedBed.getRoom().getName())); // ✅ Returns AppointmentStage Enum now
                 app.setAssignedAt(java.time.LocalDateTime.now());
 
                 assignedBed.setStatus(BedStatus.OCCUPIED);
@@ -278,14 +276,14 @@ public class UrgentAppointmentScheduler {
                 .orElse(app.getEmergencyEnRoute() ? "CRITICAL" : "MEDIUM");
     }
 
-    private String stageForRoom(String roomName) {
-        if (roomName == null) return "IN_URGENCY_ROOM";
+    private AppointmentStage stageForRoom(String roomName) {
+        if (roomName == null) return AppointmentStage.IN_URGENCY_ROOM;
         UrgencyRoomName room = UrgencyRoomName.fromLabel(roomName);
         return switch (room) {
-            case SALLE_D_URGENCE -> "IN_URGENCY_ROOM";
-            case BLOC_OPERATOIRE -> "IN_SURGERY";
-            case REANIMATION -> "IN_ICU";
-            case SALLE_DE_SURVEILLANCE -> "IN_SURVEILLANCE";
+            case SALLE_D_URGENCE -> AppointmentStage.IN_URGENCY_ROOM;
+            case BLOC_OPERATOIRE -> AppointmentStage.IN_SURGERY;
+            case REANIMATION -> AppointmentStage.IN_ICU;
+            case SALLE_DE_SURVEILLANCE -> AppointmentStage.IN_SURVEILLANCE;
         };
     }
 }

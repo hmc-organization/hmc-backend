@@ -165,7 +165,7 @@ CREATE TABLE appointments (
     CONSTRAINT fk_appointment_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE SET NULL,
     CONSTRAINT chk_appointment_times CHECK (ended_at IS NULL OR started_at IS NULL OR ended_at >= started_at),
     CONSTRAINT chk_appointment_status CHECK (status IN ('PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW')),
-    CONSTRAINT chk_appointment_type CHECK (type IN ('CONSULTATION', 'FOLLOW_UP', 'EMERGENCY')),
+    CONSTRAINT chk_appointment_type CHECK (type IN ('CONSULTATION', 'URGENT', 'SCHEDULED_VISIT','EMERGENCY')),
     CONSTRAINT chk_appointment_stage CHECK (current_stage IN
         ('WAITING', 'IN_URGENCY_ROOM', 'IN_SURGERY', 'IN_ICU', 'IN_SURVEILLANCE', 'DISCHARGED', 'DECEASED'))
 );
@@ -214,7 +214,7 @@ CREATE TABLE ai_triage (
     CONSTRAINT fk_triage_appointment FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE,
     
     CONSTRAINT chk_ai_triage_score CHECK (urgency_score BETWEEN 0 AND 100),
-    CONSTRAINT chk_ai_triage_priority CHECK (priority_level IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'REVIEW_REQUIRED')),
+    CONSTRAINT chk_ai_triage_priority CHECK (priority_level IN ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'Urgent', 'URGENT', 'Critical')),
     CONSTRAINT chk_ai_triage_status CHECK (triage_status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVIEW_REQUIRED'))
 );
 
