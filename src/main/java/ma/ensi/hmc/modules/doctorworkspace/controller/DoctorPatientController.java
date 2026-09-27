@@ -17,7 +17,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/doctor/patients")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${app.frontend-url}")
 @RequiredArgsConstructor
 @Tag(name = "Doctor Patients", description = "'My Patients' — patients the authenticated doctor has treated")
 @PreAuthorize("isAuthenticated() and hasAuthority('DOCTOR')")

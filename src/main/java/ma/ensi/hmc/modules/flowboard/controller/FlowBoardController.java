@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/flow-board")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${app.frontend-url}")
 @RequiredArgsConstructor
 @Tag(name = "Patient Flow Board", description = "Real-time tracking of emergency patients across urgency/surgery/recovery blocks")
 @PreAuthorize("isAuthenticated() and hasAnyAuthority('DOCTOR', 'RECEPTIONIST', 'DIRECTOR')")

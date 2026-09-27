@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/doctor/patients/{patientId}/medical-record")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${app.frontend-url}")
 @RequiredArgsConstructor
 @Tag(name = "Medical Records", description = "Full medical record for a patient under the doctor's care")
 @PreAuthorize("isAuthenticated() and hasAuthority('DOCTOR')")
