@@ -77,7 +77,7 @@ public class Appointment {
     private Boolean emergencyEnRoute = false;
 
     @Column(name = "submitted_at", nullable = false)
-    private LocalDateTime submittedAt;
+    private LocalDateTime submittedAt = LocalDateTime.now();
 
     @Column(name = "assigned_at")
     private LocalDateTime assignedAt;
