@@ -2,13 +2,16 @@ package ma.ensi.hmc.modules.appointments.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "ai_triage")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Getter @Setter
+@NoArgsConstructor @AllArgsConstructor
+@Builder
 public class AiTriage {
 
     @Id
@@ -23,8 +26,8 @@ public class AiTriage {
     private Integer urgencyScore;
 
     @Column(name = "priority_level", nullable = false)
-    private String priorityLevel;
-
+    private String priorityLevel; // "Critical", "Urgent", "Standard"
+    
     @Column(name = "evaluation_date", insertable = false, updatable = false)
     private LocalDateTime evaluationDate;
 

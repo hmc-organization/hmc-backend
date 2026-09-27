@@ -18,6 +18,7 @@ public interface BedRepository extends JpaRepository<Bed, Long> {
 
     long countByStatus(BedStatus status);
 
-    // ✅ ZID HAD L-METHODE HNA:
+    java.util.Optional<Bed> findFirstByRoom_IdAndStatusOrderByIdAsc(Long roomId, BedStatus status);
+
     Optional<Bed> findByIdAndStatus(Long id, BedStatus status);
 }

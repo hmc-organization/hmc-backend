@@ -38,8 +38,9 @@ public class Appointment {
     @JoinColumn(name = "bed_id")
     private Bed bed;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "current_stage")
-    private String currentStage = "WAITING";
+    private AppointmentStage currentStage = AppointmentStage.WAITING;
 
     @Column(name = "appointment_date", nullable = false)
     private LocalDate appointmentDate;
@@ -64,6 +65,12 @@ public class Appointment {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    @Column(name = "started_at")
+    private LocalDateTime startedAt;
+
+    @Column(name = "ended_at")
+    private LocalDateTime endedAt;
 
     // ✅ Added missing urgency flow tracking fields
     @Column(name = "emergency_en_route", nullable = false)

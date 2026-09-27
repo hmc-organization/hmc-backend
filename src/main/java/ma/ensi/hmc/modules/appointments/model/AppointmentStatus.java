@@ -8,8 +8,8 @@ public enum AppointmentStatus {
     IN_PROGRESS,
     COMPLETED,
     CANCELLED,
-    REJECTED,
     NO_SHOW,
+    REJECTED,
     TRANSFER_REQUIRED,
     WAITLIST
 }

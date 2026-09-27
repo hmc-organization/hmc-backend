@@ -143,11 +143,16 @@ CREATE TABLE appointments (
     appointment_date DATE NOT NULL,
     appointment_time TIME,
     is_reserve_slot BOOLEAN DEFAULT FALSE,
-    type VARCHAR(50) DEFAULT 'SCHEDULED_VISIT',
+    type VARCHAR(50) DEFAULT 'CONSULTATION',
     visit_reason VARCHAR(255),
     entered_symptoms TEXT NOT NULL,
     status VARCHAR(50) DEFAULT 'PENDING',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    -- Consultation chrono (Workspace médecin) : "Start" / "End consultation"
+    started_at TIMESTAMP, -- rempli au clic sur "Start"
+    ended_at   TIMESTAMP, -- rempli au clic sur "End consultation", sert au calcul de la durée moyenne
+
     
     emergency_en_route BOOLEAN NOT NULL DEFAULT FALSE,
     submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -158,21 +163,18 @@ CREATE TABLE appointments (
     CONSTRAINT fk_appointment_dept FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE,
     CONSTRAINT fk_appointment_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE SET NULL,
     CONSTRAINT fk_appointment_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE SET NULL,
-    
-    CONSTRAINT chk_appointments_type CHECK (type IN ('SCHEDULED_VISIT', 'URGENCY_VISIT')),
-    CONSTRAINT chk_appointments_status CHECK (status IN (
-        'PENDING', 'TRIAGE_PENDING', 'WAITING_RECEPTION', 'CONFIRMED',
-        'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'REJECTED', 'NO_SHOW', 'TRANSFER_REQUIRED', 'WAITLIST'
-    )),
-    CONSTRAINT chk_appointments_current_stage CHECK (current_stage IN (
-        'WAITING', 'IN_URGENCY_ROOM', 'IN_SURGERY', 'IN_ICU',
-        'IN_SURVEILLANCE', 'DISCHARGED', 'DECEASED'
-    ))
+    CONSTRAINT chk_appointment_times CHECK (ended_at IS NULL OR started_at IS NULL OR ended_at >= started_at),
+    CONSTRAINT chk_appointment_status CHECK (status IN ('PENDING', 'TRIAGE_PENDING', 'WAITING_RECEPTION', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW', 'REJECTED', 'TRANSFER_REQUIRED', 'WAITLIST')),
+    CONSTRAINT chk_appointment_type CHECK (type IN ('CONSULTATION', 'FOLLOW_UP', 'EMERGENCY')),
+    CONSTRAINT chk_appointment_stage CHECK (current_stage IN
+        ('WAITING', 'IN_URGENCY_ROOM', 'IN_SURGERY', 'IN_ICU', 'IN_SURVEILLANCE', 'DISCHARGED', 'DECEASED'))
 );
 
+-- Prevent double-booking the same doctor on the same planned slot
+-- (CONSULTATION/FOLLOW_UP are planned slots to protect; EMERGENCY is a walk-in, excluded)
 CREATE UNIQUE INDEX uq_appointment_doctor_slot
     ON appointments (doctor_id, appointment_date, appointment_time)
-    WHERE type = 'SCHEDULED_VISIT' AND status <> 'CANCELLED';
+    WHERE type IN ('CONSULTATION', 'FOLLOW_UP') AND status <> 'CANCELLED';
 
 -- ==============================================================================
 -- 7.5 APPOINTMENT DOCUMENTS
@@ -212,7 +214,7 @@ CREATE TABLE ai_triage (
     CONSTRAINT fk_triage_appointment FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE,
     
     CONSTRAINT chk_ai_triage_score CHECK (urgency_score BETWEEN 0 AND 100),
-    CONSTRAINT chk_ai_triage_priority CHECK (priority_level IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'REVIEW_REQUIRED')),
+    CONSTRAINT chk_ai_triage_priority CHECK (priority_level IN ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'Urgent', 'URGENT', 'Critical', 'Standard', 'STANDARD')),
     CONSTRAINT chk_ai_triage_status CHECK (triage_status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVIEW_REQUIRED'))
 );
 
@@ -256,11 +258,26 @@ CREATE TABLE medical_records (
     heart_rate INT,
     temperature DECIMAL(4,2),
     weight DECIMAL(5,2),
+    height DECIMAL(5,2),
     spo2 INT,
     bmi DECIMAL(4,2),
     clinical_notes TEXT,
     last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_medical_record_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
+);
+
+CREATE TABLE patient_documents (
+    id BIGSERIAL PRIMARY KEY,
+    patient_id BIGINT NOT NULL,
+    uploaded_by_doctor_id BIGINT,
+    file_name VARCHAR(255) NOT NULL,
+    file_url VARCHAR(500) NOT NULL,
+    file_type VARCHAR(20), -- 'PDF', 'IMG', 'OTHER'
+    cloudinary_public_id VARCHAR(255),
+    cloudinary_resource_type VARCHAR(20),
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_doc_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
+    CONSTRAINT fk_doc_doctor FOREIGN KEY (uploaded_by_doctor_id) REFERENCES doctors(id) ON DELETE SET NULL
 );
 
 CREATE TABLE allergies (
@@ -333,35 +350,37 @@ CREATE TABLE security_audit_logs (
 
 -- 1. USERS
 INSERT INTO users (id, first_name, last_name, email, phone, password, auth_provider, profile_image_url, is_2fa_enabled, role, status) VALUES
-(1, 'Ayoub', 'Amrani', 'it.manager@hmc.ma', '0600000001', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_MANAGER', 'ACTIVE'),
-(2, 'Amina', 'Bennani', 'receptionist@hmc.ma', '0600000002', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'RECEPTIONIST', 'ACTIVE'),
-(3, 'Karim', 'Tazi', 'director@hmc.ma', '0600000003', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DIRECTOR', 'ACTIVE'),
-(4, 'Mehdi', 'Idrissi', 'it.dev@hmc.ma', '0600000004', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'IT_DEV', 'ACTIVE'),
-(5, 'Sarah', 'Jenkins', 'doctor@hmc.ma', '0600000005', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(6, 'Youssef', 'Alaoui', 'youssef.alaoi@hmc.ma', '0675637823', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(7, 'Omar', 'Amrani', 'omar.amrani@hmc.ma', '0600000007', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, TRUE, 'PATIENT', 'ACTIVE'),
-(8, 'Nadia', 'El Mansouri', 'nadia.mansouri@hmc.ma', '0600000008', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'PATIENT', 'INACTIVE'),
-(10, 'Yassine', 'El Idrissi', 'yassine.idrissi@hmc.ma', '0600000010', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(11, 'Salma', 'Bennani', 'salma.bennani@hmc.ma', '0600000011', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(1, 'Marouan', 'Khabali', 'it.manager@hmc.ma', '0600000001', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'IT_MANAGER', 'ACTIVE'),
+(2, 'Amina', 'Bennani', 'receptionist@hmc.ma', '0600000002', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'RECEPTIONIST', 'ACTIVE'),
+(3, 'Karim', 'Tazi', 'director@hmc.ma', '0600000003', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DIRECTOR', 'ACTIVE'),
+(4, 'Mehdi', 'Idrissi', 'it.dev@hmc.ma', '0600000004', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'IT_DEV', 'ACTIVE'),
+(5, 'Sarah', 'Jenkins', 'doctor@hmc.ma', '0600000005', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(6, 'Youssef', 'Alaoui', 'abdelmoiz.benmbarek@gmail.com', '0688832311', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(7, 'Omar', 'Amrani', 'omar.amrani@hmc.ma', '0600000007', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, TRUE, 'PATIENT', 'ACTIVE'),
+(8, 'Nadia', 'El Mansouri', 'nadia.mansouri@hmc.ma', '0600000008', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'PATIENT', 'ACTIVE'),
+(9, 'Hamza', 'Berrada', 'hamza.berrada@hmc.ma', '0600000009', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'PATIENT', 'INACTIVE'),
+(10, 'Yassine', 'El Idrissi', 'yassine.idrissi@hmc.ma', '0600000010', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(11, 'Salma', 'Bennani', 'salma.bennani@hmc.ma', '0600000011', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
 (12, 'Google', 'Patient', 'google@hmc.ma', '0600000012', NULL, 'GOOGLE', NULL, FALSE, 'PATIENT', 'ACTIVE'),
-(13, 'Karim', 'Ziani', 'karim.ziani@hmc.ma', '0600000013', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(14, 'Yasmine', 'Idrissi', 'yasmine.idrissi@hmc.ma', '0600000014', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(15, 'Nabil', 'Haddaoui', 'nabil.haddaoui@hmc.ma', '0600000015', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(16, 'Fatima Zahra', 'Benkirane', 'fatimazahra.benkirane@hmc.ma', '0600000016', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(17, 'Mohammed', 'Alami', 'mohammed.alami@hmc.ma', '0600000017', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(18, 'Leila', 'Fassi', 'leila.fassi@hmc.ma', '0600000018', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(19, 'Rachid', 'Belhaj', 'rachid.belhaj@hmc.ma', '0600000019', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(20, 'Sara', 'Amrani', 'sara.amrani@hmc.ma', '0600000020', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(21, 'Yassine', 'Bouzid', 'yassine.bouzid@hmc.ma', '0600000021', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(22, 'Amina', 'Fassi', 'amina.fassi@hmc.ma', '0600000022', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(23, 'Hicham', 'Tazi', 'hicham.tazi@hmc.ma', '0600000023', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(24, 'Nadia', 'Squalli', 'nadia.squalli@hmc.ma', '0600000024', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(25, 'Omar', 'Ziani', 'omar.ziani@hmc.ma', '0600000025', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(26, 'Salma', 'Idrissi', 'salma.idrissi.2@hmc.ma', '0600000026', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(27, 'Khalid', 'Bennis', 'khalid.bennis@hmc.ma', '0600000027', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(28, 'Leila', 'Amrani', 'leila.amrani@hmc.ma', '0600000028', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
-(29, 'Rachid', 'Alaoui', 'rachid.alaoui@hmc.ma', '0600000029', '$2a$10$mLJhQpROkHMF5N6DQU5W3uJC8.5rcTVqKR5rJs5OpRhtxls3WGFeu', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
+(13, 'Karim', 'Ziani', 'karim.ziani@hmc.ma', '0600000013', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(14, 'Yasmine', 'Idrissi', 'yasmine.idrissi@hmc.ma', '0600000014', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(15, 'Nabil', 'Haddaoui', 'nabil.haddaoui@hmc.ma', '0600000015', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(16, 'Fatima Zahra', 'Benkirane', 'fatimazahra.benkirane@hmc.ma', '0600000016', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(17, 'Mohammed', 'Alami', 'mohammed.alami@hmc.ma', '0600000017', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(18, 'Leila', 'Fassi', 'leila.fassi@hmc.ma', '0600000018', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(19, 'Rachid', 'Belhaj', 'rachid.belhaj@hmc.ma', '0600000019', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+-- Neurology doctors (Dept 3)
+(20, 'Sara', 'Amrani', 'sara.amrani@hmc.ma', '0600000020', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(21, 'Yassine', 'Bouzid', 'yassine.bouzid@hmc.ma', '0600000021', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(22, 'Amina', 'Fassi', 'amina.fassi@hmc.ma', '0600000022', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(23, 'Hicham', 'Tazi', 'hicham.tazi@hmc.ma', '0600000023', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(24, 'Nadia', 'Squalli', 'nadia.squalli@hmc.ma', '0600000024', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+-- Pediatrics doctors (Dept 4)
+(25, 'Omar', 'Ziani', 'omar.ziani@hmc.ma', '0600000025', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(26, 'Salma', 'Idrissi', 'salma.idrissi.2@hmc.ma', '0600000026', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(27, 'Khalid', 'Bennis', 'khalid.bennis@hmc.ma', '0600000027', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(28, 'Leila', 'Amrani', 'leila.amrani@hmc.ma', '0600000028', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE'),
+(29, 'Rachid', 'Alaoui', 'rachid.alaoui@hmc.ma', '0600000029', '$2a$10$aeeeWeHxwTVvoyeZYjpoKeIF2XaJmvKqDA2jCIWxJUOf32YzNyQDq', 'LOCAL', NULL, FALSE, 'DOCTOR', 'ACTIVE');
 
 -- 2. PATIENTS
 INSERT INTO patients (id, cin, date_of_birth, gender, address) VALUES
@@ -418,67 +437,79 @@ INSERT INTO beds (id, room_id, bed_code, status) VALUES
 (4, 5, 'BED-REA-01', 'OCCUPIED'),
 (5, 6, 'BED-SURV-01', 'AVAILABLE');
 
--- 7. APPOINTMENTS (Kolchi COMPLETED / SCHEDULED)
-INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, current_stage, appointment_date, appointment_time, is_reserve_slot, status, entered_symptoms) VALUES
-(6, 1, 13, NULL, 'DISCHARGED', '2026-09-10', '10:00:00', FALSE, 'COMPLETED', 'Routine check'),
-(7, 1, 17, 4, 'IN_ICU', CURRENT_DATE, NULL, TRUE, 'COMPLETED', 'Urgency - After Surgery');
+-- 7. APPOINTMENTS
+--    patient 6: routine visit, waiting for AI batch slot
+--    patient 7: post-surgery, currently in Reanimation (bed 4), current_stage=IN_ICU
+INSERT INTO appointments (patient_id, department_id, doctor_id, bed_id, current_stage, appointment_date, appointment_time, is_reserve_slot, type, status, entered_symptoms) VALUES
+(6, 1, 13, NULL, 'WAITING', '2026-09-10', '10:00:00', FALSE, 'CONSULTATION', 'CONFIRMED', 'Routine check'),
+(7, 1, 17, 4, 'IN_ICU', CURRENT_DATE, NULL, TRUE, 'EMERGENCY', 'CONFIRMED', 'Urgency - After Surgery'),
+(12, 1, 13, NULL, 'WAITING', CURRENT_DATE, NULL, TRUE, 'EMERGENCY', 'CONFIRMED', 'Chest pain, shortness of breath'),
+(8, 1, 14, 2, 'IN_URGENCY_ROOM', CURRENT_DATE, NULL, TRUE, 'EMERGENCY', 'CONFIRMED', 'Severe allergic reaction');
+
+-- 7a-bis. AI TRIAGE for the newer emergency-flow appointments above (Patient Flow Board)
+-- (appointment_id=2 / 'Urgency - After Surgery' is already covered by section 8 below)
+INSERT INTO ai_triage (appointment_id, urgency_score, priority_level)
+SELECT id, 61, 'Urgent' FROM appointments WHERE entered_symptoms = 'Chest pain, shortness of breath'
+UNION ALL
+SELECT id, 55, 'Urgent' FROM appointments WHERE entered_symptoms = 'Severe allergic reaction';
 
 -- (M-7ydin duplication dyal doc 13 f date gheda 09:00 bash ma y-tla3ch unique constraint conflict)
 INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status) VALUES
-(7, 1, 13, CURRENT_DATE + 1, '10:30:00', 'SCHEDULED_VISIT', 'Chest pain follow-up', 'Chest pain follow-up', 'COMPLETED'),
-(8, 1, 14, CURRENT_DATE + 2, '09:30:00', 'SCHEDULED_VISIT', 'Routine cardiology checkup', 'Routine cardiology checkup', 'COMPLETED'),
-(6, 1, 14, CURRENT_DATE + 3, '14:00:00', 'SCHEDULED_VISIT', 'Blood pressure monitoring', 'Blood pressure monitoring', 'COMPLETED'),
-(12, 1, 13, CURRENT_DATE + 4, '11:00:00', 'SCHEDULED_VISIT', 'Second opinion', 'Second opinion', 'COMPLETED'),
-(7, 2, 5, CURRENT_DATE + 2, '09:00:00', 'SCHEDULED_VISIT', 'Skin rash consultation', 'Skin rash consultation', 'COMPLETED'),
-(8, 2, 10, CURRENT_DATE + 3, '15:00:00', 'SCHEDULED_VISIT', 'Acne treatment follow-up', 'Acne treatment follow-up', 'COMPLETED'),
-(6, 2, 10, CURRENT_DATE + 6, '14:30:00', 'SCHEDULED_VISIT', 'Dermatology checkup', 'Dermatology checkup', 'COMPLETED'),
-(12, 2, 5, CURRENT_DATE + 7, '16:00:00', 'SCHEDULED_VISIT', 'Allergy consultation', 'Allergy consultation', 'COMPLETED'),
-(7, 1, 13, CURRENT_DATE + 9, '10:00:00', 'SCHEDULED_VISIT', 'Cardiac stress test review', 'Cardiac stress test review', 'COMPLETED'),
-(8, 1, 14, CURRENT_DATE + 11, '15:30:00', 'SCHEDULED_VISIT', 'Post-treatment follow-up', 'Post-treatment follow-up', 'COMPLETED'),
-(6, 1, 13, CURRENT_DATE + 13, '11:30:00', 'SCHEDULED_VISIT', 'Annual checkup', 'Annual checkup', 'COMPLETED');
+(6, 1, 13, CURRENT_DATE + 1, '09:00:00', 'CONSULTATION', 'Follow-up consultation', 'Follow-up consultation', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE + 1, '10:30:00', 'CONSULTATION', 'Chest pain follow-up', 'Chest pain follow-up', 'CONFIRMED'),
+(8, 1, 14, CURRENT_DATE + 2, '09:30:00', 'CONSULTATION', 'Routine cardiology checkup', 'Routine cardiology checkup', 'CONFIRMED'),
+(6, 1, 14, CURRENT_DATE + 3, '14:00:00', 'CONSULTATION', 'Blood pressure monitoring', 'Blood pressure monitoring', 'CONFIRMED'),
+(12, 1, 13, CURRENT_DATE + 4, '11:00:00', 'CONSULTATION', 'Second opinion', 'Second opinion', 'CONFIRMED'),
+(7, 2, 5, CURRENT_DATE + 2, '09:00:00', 'CONSULTATION', 'Skin rash consultation', 'Skin rash consultation', 'CONFIRMED'),
+(8, 2, 10, CURRENT_DATE + 3, '15:00:00', 'CONSULTATION', 'Acne treatment follow-up', 'Acne treatment follow-up', 'CONFIRMED'),
+(6, 2, 10, CURRENT_DATE + 6, '14:30:00', 'CONSULTATION', 'Dermatology checkup', 'Dermatology checkup', 'CONFIRMED'),
+(12, 2, 5, CURRENT_DATE + 7, '16:00:00', 'CONSULTATION', 'Allergy consultation', 'Allergy consultation', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE + 9, '10:00:00', 'CONSULTATION', 'Cardiac stress test review', 'Cardiac stress test review', 'CONFIRMED'),
+(8, 1, 14, CURRENT_DATE + 11, '15:30:00', 'CONSULTATION', 'Post-treatment follow-up', 'Post-treatment follow-up', 'CONFIRMED'),
+(6, 1, 13, CURRENT_DATE + 13, '11:30:00', 'CONSULTATION', 'Annual checkup', 'Annual checkup', 'CONFIRMED');
 
 INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status) VALUES
-(6, 1, 13, CURRENT_DATE - INTERVAL '30 days', '09:00:00', 'SCHEDULED_VISIT', 'Routine cardiology visit', 'Routine cardiology visit', 'COMPLETED'),
-(6, 1, 14, CURRENT_DATE - INTERVAL '60 days', '10:30:00', 'SCHEDULED_VISIT', 'Blood pressure follow-up', 'Blood pressure follow-up', 'COMPLETED'),
-(6, 2, 10, CURRENT_DATE - INTERVAL '90 days', '14:00:00', 'SCHEDULED_VISIT', 'Skin check', 'Skin check', 'COMPLETED'),
-(6, 1, 13, CURRENT_DATE - INTERVAL '120 days', '11:00:00', 'SCHEDULED_VISIT', 'Cardiology follow-up', 'Cardiology follow-up', 'COMPLETED'),
-(6, 2, 5, CURRENT_DATE - INTERVAL '150 days', '15:30:00', 'SCHEDULED_VISIT', 'Allergy check', 'Allergy check', 'COMPLETED'),
-(6, 1, 14, CURRENT_DATE - INTERVAL '180 days', '09:30:00', 'SCHEDULED_VISIT', 'Annual cardiology checkup', 'Annual cardiology checkup', 'COMPLETED'),
-(6, 1, 13, CURRENT_DATE - INTERVAL '210 days', '14:30:00', 'SCHEDULED_VISIT', 'Routine checkup', 'Routine checkup', 'COMPLETED'),
-(6, 2, 10, CURRENT_DATE - INTERVAL '240 days', '10:00:00', 'SCHEDULED_VISIT', 'Dermatology follow-up', 'Dermatology follow-up', 'COMPLETED'),
-(6, 1, 14, CURRENT_DATE - INTERVAL '270 days', '16:00:00', 'SCHEDULED_VISIT', 'Cardiology consultation', 'Cardiology consultation', 'COMPLETED'),
-(6, 1, 13, CURRENT_DATE - INTERVAL '300 days', '11:30:00', 'SCHEDULED_VISIT', 'Routine cardiology visit', 'Routine cardiology visit', 'COMPLETED'),
-(6, 2, 5, CURRENT_DATE - INTERVAL '330 days', '09:00:00', 'SCHEDULED_VISIT', 'Skin consultation', 'Skin consultation', 'COMPLETED');
+(6, 1, 13, CURRENT_DATE - INTERVAL '30 days', '09:00:00', 'CONSULTATION', 'Routine cardiology visit', 'Routine cardiology visit', 'COMPLETED'),
+(6, 1, 14, CURRENT_DATE - INTERVAL '60 days', '10:30:00', 'CONSULTATION', 'Blood pressure follow-up', 'Blood pressure follow-up', 'COMPLETED'),
+(6, 2, 10, CURRENT_DATE - INTERVAL '90 days', '14:00:00', 'CONSULTATION', 'Skin check', 'Skin check', 'COMPLETED'),
+(6, 1, 13, CURRENT_DATE - INTERVAL '120 days', '11:00:00', 'CONSULTATION', 'Cardiology follow-up', 'Cardiology follow-up', 'COMPLETED'),
+(6, 2, 5, CURRENT_DATE - INTERVAL '150 days', '15:30:00', 'CONSULTATION', 'Allergy check', 'Allergy check', 'COMPLETED'),
+(6, 1, 14, CURRENT_DATE - INTERVAL '180 days', '09:30:00', 'CONSULTATION', 'Annual cardiology checkup', 'Annual cardiology checkup', 'COMPLETED'),
+(6, 1, 13, CURRENT_DATE - INTERVAL '210 days', '14:30:00', 'CONSULTATION', 'Routine checkup', 'Routine checkup', 'COMPLETED'),
+(6, 2, 10, CURRENT_DATE - INTERVAL '240 days', '10:00:00', 'CONSULTATION', 'Dermatology follow-up', 'Dermatology follow-up', 'COMPLETED'),
+(6, 1, 14, CURRENT_DATE - INTERVAL '270 days', '16:00:00', 'CONSULTATION', 'Cardiology consultation', 'Cardiology consultation', 'COMPLETED'),
+(6, 1, 13, CURRENT_DATE - INTERVAL '300 days', '11:30:00', 'CONSULTATION', 'Routine cardiology visit', 'Routine cardiology visit', 'COMPLETED'),
+(6, 2, 5, CURRENT_DATE - INTERVAL '330 days', '09:00:00', 'CONSULTATION', 'Skin consultation', 'Skin consultation', 'COMPLETED');
 
 -- ==============================================================================
 -- 7.6 TEST SEED: 3amar l-calendrier d lyoma w gheda (Cardiology - Dept ID 1) bash n-testiw l-allocation intelligente
 -- ==============================================================================
 INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status) VALUES
-(6, 1, 13, CURRENT_DATE, '09:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(7, 1, 13, CURRENT_DATE, '09:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(8, 1, 13, CURRENT_DATE, '10:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(6, 1, 13, CURRENT_DATE, '10:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(7, 1, 13, CURRENT_DATE, '11:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(8, 1, 13, CURRENT_DATE, '11:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(6, 1, 13, CURRENT_DATE, '14:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(7, 1, 13, CURRENT_DATE, '14:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(8, 1, 13, CURRENT_DATE, '15:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(6, 1, 13, CURRENT_DATE, '15:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(7, 1, 13, CURRENT_DATE, '16:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(8, 1, 13, CURRENT_DATE, '16:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED');
+(6, 1, 13, CURRENT_DATE, '09:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE, '09:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(8, 1, 13, CURRENT_DATE, '10:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(6, 1, 13, CURRENT_DATE, '10:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE, '11:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(8, 1, 13, CURRENT_DATE, '11:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(6, 1, 13, CURRENT_DATE, '14:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE, '14:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(8, 1, 13, CURRENT_DATE, '15:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(6, 1, 13, CURRENT_DATE, '15:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE, '16:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(8, 1, 13, CURRENT_DATE, '16:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED');
 
 -- N-3mro n-nss d l-créneaux d gheda (CURRENT_DATE + 1) b-la t-krar
 INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status) VALUES
-(6, 1, 14, CURRENT_DATE + 1, '09:00:00', 'SCHEDULED_VISIT', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
-(7, 1, 14, CURRENT_DATE + 1, '09:30:00', 'SCHEDULED_VISIT', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
-(8, 1, 14, CURRENT_DATE + 1, '10:00:00', 'SCHEDULED_VISIT', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
-(6, 1, 14, CURRENT_DATE + 1, '10:30:00', 'SCHEDULED_VISIT', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED');
+(6, 1, 14, CURRENT_DATE + 1, '09:00:00', 'CONSULTATION', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
+(7, 1, 14, CURRENT_DATE + 1, '09:30:00', 'CONSULTATION', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
+(8, 1, 14, CURRENT_DATE + 1, '10:00:00', 'CONSULTATION', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
+(6, 1, 14, CURRENT_DATE + 1, '10:30:00', 'CONSULTATION', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED');
 
 -- ==============================================================================
 -- 8. AI TRIAGE
 -- ==============================================================================
 INSERT INTO ai_triage (appointment_id, urgency_score, priority_level) VALUES
-(2, 91, 'CRITICAL');
+(2, 91, 'Critical');
 
 -- ==============================================================================
 -- 9. PRESCRIPTIONS
@@ -502,7 +533,16 @@ WHERE id NOT IN (SELECT user_id FROM notification_preferences);
 INSERT INTO notifications (user_id, title, message, type, is_read, created_at) VALUES
 (6, 'Critical triage alert', 'Claire Martin (RDV-901) — low O₂ saturation detected.', 'CRITICAL', FALSE, CURRENT_TIMESTAMP - INTERVAL '3 minutes'),
 (6, 'Appointment confirmed', 'Your appointment tomorrow at 10:00 AM with Dr. Jenkins has been confirmed.', 'INFO', FALSE, CURRENT_TIMESTAMP - INTERVAL '1 hour'),
-(6, 'Prescription ready', 'Atorvastatin 20mg is ready for pickup at the hospital pharmacy.', 'SUCCESS', TRUE, CURRENT_TIMESTAMP - INTERVAL '3 hours');
+(6, 'Prescription ready', 'Atorvastatin 20mg is ready for pickup at the hospital pharmacy.', 'SUCCESS', TRUE, CURRENT_TIMESTAMP - INTERVAL '3 hours'),
+(5, 'Critical triage alert', 'Claire Martin (RDV-901) — low O₂ saturation detected.', 'CRITICAL', FALSE, CURRENT_TIMESTAMP - INTERVAL '3 minutes'),
+(5, 'AI Triage Queue', '4 patients are waiting for triage review.', 'WARNING', FALSE, CURRENT_TIMESTAMP - INTERVAL '20 minutes');
+
+-- 11b. TODAY'S APPOINTMENTS FOR DOCTOR 5 (Dr. Sarah Jenkins / Dermatology) so "My Agenda" has real data out of the box
+INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status, started_at, ended_at) VALUES
+(6, 2, 5, CURRENT_DATE, '09:15:00', 'FOLLOW_UP', 'Follow-up', 'Follow-up', 'COMPLETED', CURRENT_TIMESTAMP - INTERVAL '4 hours', CURRENT_TIMESTAMP - INTERVAL '3 hours 42 minutes'),
+(7, 2, 5, CURRENT_DATE, '10:30:00', 'CONSULTATION', 'Skin rash follow-up', 'Skin rash follow-up', 'CONFIRMED', NULL, NULL),
+(8, 2, 5, CURRENT_DATE, '11:00:00', 'CONSULTATION', 'Acne treatment', 'Acne treatment', 'CONFIRMED', NULL, NULL),
+(12, 2, 5, CURRENT_DATE, '11:45:00', 'CONSULTATION', 'Cancelled - patient rescheduled', 'Cancelled - patient rescheduled', 'CANCELLED', NULL, NULL);
 
 -- RESET SEQUENCES
 SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));

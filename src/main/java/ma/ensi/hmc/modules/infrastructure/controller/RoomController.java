@@ -42,6 +42,7 @@ public class RoomController {
 
     @Operation(summary = "List rooms (optionally filtered by departmentId and/or type)")
     @GetMapping
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('IT_MANAGER', 'DIRECTOR', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<List<RoomResponseDTO>>> getRooms(
             @RequestParam(required = false) Long departmentId,
             @RequestParam(required = false) String type) {
@@ -57,6 +58,7 @@ public class RoomController {
 
     @Operation(summary = "List the allowed URGENCY room names (the fixed catalog the frontend should use instead of hardcoding it)")
     @GetMapping("/urgency-room-names")
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('IT_MANAGER', 'DIRECTOR', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<List<String>>> getUrgencyRoomNames() {
         List<String> names = roomService.getUrgencyRoomNames();
         return ResponseEntity.ok(SuccessResponse.<List<String>>builder()
@@ -70,6 +72,7 @@ public class RoomController {
 
     @Operation(summary = "Get room statistics (total/urgency/consultation rooms, total/available beds)")
     @GetMapping("/stats")
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('IT_MANAGER', 'DIRECTOR', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<RoomStatsDTO>> getStats() {
         RoomStatsDTO stats = roomService.getStats();
         return ResponseEntity.ok(SuccessResponse.<RoomStatsDTO>builder()
@@ -83,6 +86,7 @@ public class RoomController {
 
     @Operation(summary = "Get a room by id (includes bed summary for URGENCY rooms)")
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('IT_MANAGER', 'DIRECTOR', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<RoomResponseDTO>> getRoomById(@PathVariable Long id) {
         RoomResponseDTO room = roomService.getRoomById(id);
         return ResponseEntity.ok(SuccessResponse.<RoomResponseDTO>builder()
@@ -121,6 +125,7 @@ public class RoomController {
 
     @Operation(summary = "List the beds of a room")
     @GetMapping("/{id}/beds")
+    @PreAuthorize("isAuthenticated() and hasAnyAuthority('IT_MANAGER', 'DIRECTOR', 'DOCTOR')")
     public ResponseEntity<SuccessResponse<List<BedDTO>>> getBeds(@PathVariable Long id) {
         List<BedDTO> beds = roomService.getBeds(id);
         return ResponseEntity.ok(SuccessResponse.<List<BedDTO>>builder()

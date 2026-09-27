@@ -1,6 +1,7 @@
 package ma.ensi.hmc.modules.appointments.repository;
 
 import ma.ensi.hmc.modules.appointments.model.Appointment;
+import ma.ensi.hmc.modules.appointments.model.AppointmentStage;
 import ma.ensi.hmc.modules.appointments.model.AppointmentStatus;
 import ma.ensi.hmc.modules.appointments.model.AppointmentType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
@@ -29,6 +31,28 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findByAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAsc(
             LocalDate start, LocalDate end);
+
+    List<Appointment> findByDoctor_IdAndAppointmentDateOrderByAppointmentTimeAsc(Long doctorId, LocalDate date);
+
+    Optional<Appointment> findTop1ByPatient_IdAndStatusAndIdNotOrderByAppointmentDateDescAppointmentTimeDesc(
+            Long patientId, AppointmentStatus status, Long excludedId);
+
+    List<Appointment> findByDoctor_IdOrderByAppointmentDateDescAppointmentTimeDesc(Long doctorId);
+
+    Optional<Appointment> findTop1ByDoctor_IdAndPatient_IdOrderByAppointmentDateDescAppointmentTimeDesc(
+            Long doctorId, Long patientId);
+
+    Optional<Appointment> findTop1ByDoctor_IdAndPatient_IdAndStatusOrderByAppointmentDateDescAppointmentTimeDesc(
+            Long doctorId, Long patientId, AppointmentStatus status);
+
+    List<Appointment> findByTypeAndCurrentStageNotOrderByIdAsc(AppointmentType type, AppointmentStage excludedStage);
+
+    List<Appointment> findByDoctor_IdAndAppointmentDateBetween(Long doctorId, LocalDate start, LocalDate end);
+
+    List<Appointment> findByTypeAndCurrentStageOrderByCreatedAtAsc(AppointmentType type, AppointmentStage stage);
+
+    boolean existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeInAndStatusNot(
+            Long doctorId, LocalDate date, LocalTime time, List<AppointmentType> types, AppointmentStatus excludedStatus);
 
     // ✅ METHODES JDAD: L-Validation dyal 1 RDV par Département
     boolean existsByPatient_IdAndDepartment_IdAndTypeAndStatusIn(

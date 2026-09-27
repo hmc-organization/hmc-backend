@@ -161,15 +161,14 @@ public class AppointmentService {
                 .collect(Collectors.toList());
     }
 
-    public List<AvailableSlotDTO> getAvailableSlots(Long doctorId, LocalDate date) {
+    public List<AvailableSlotDTO> getAvailableSlots(Long doctorId, LocalDate date, boolean restrictToJuniorGrades) {
         log.info("Fetching available slots for Doctor ID: {} on {}", doctorId, date);
         if (doctorId == null || date == null) {
             throw new RuntimeException("doctorId and date are required");
         }
         Doctor doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
-                
-        if (SCHEDULED_VISIT_GRADES.stream().noneMatch(g -> g == doctor.getGrade())) {
+        if (restrictToJuniorGrades && SCHEDULED_VISIT_GRADES.stream().noneMatch(g -> g == doctor.getGrade())) {
             log.warn("Doctor {} is not eligible for scheduled consultations (Grade: {})", doctor.getLastName(), doctor.getGrade());
             throw new RuntimeException("This doctor is not available for scheduled consultations");
         }
@@ -178,13 +177,16 @@ public class AppointmentService {
             throw new RuntimeException("Cannot fetch slots for a past date");
         }
 
-        if (date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY) {
+        boolean closed = restrictToJuniorGrades
+                ? (date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY)
+                : date.getDayOfWeek() == DayOfWeek.SUNDAY;
+        if (closed) {
             log.info("Requested date {} is a weekend. Returning empty.", date);
             return List.of();
         }
 
         Set<LocalTime> bookedTimes = appointmentRepository
-                .findByDoctor_IdAndAppointmentDateAndTypeAndStatusNot(doctorId, date, AppointmentType.SCHEDULED_VISIT, AppointmentStatus.CANCELLED)
+                .findByDoctor_IdAndAppointmentDateAndTypeAndStatusNot(doctorId, date, AppointmentType.CONSULTATION, AppointmentStatus.CANCELLED)
                 .stream()
                 .map(Appointment::getAppointmentTime)
                 .collect(Collectors.toSet());
@@ -231,7 +233,7 @@ public class AppointmentService {
         }
 
         boolean hasActiveScheduledVisit = appointmentRepository.existsByPatient_IdAndDepartment_IdAndTypeAndStatusIn(
-                patient.getId(), department.getId(), AppointmentType.SCHEDULED_VISIT, ACTIVE_STATUSES);
+                patient.getId(), department.getId(), AppointmentType.CONSULTATION, ACTIVE_STATUSES);
 
         if (hasActiveScheduledVisit) {
             log.warn("🟠 [CONFLICT] Patient ID: {} already has active scheduled visit in Dept ID: {}", patient.getId(), department.getId());
@@ -273,7 +275,7 @@ public class AppointmentService {
 
         if (appointmentRepository.existsByDoctor_IdAndAppointmentDateAndAppointmentTimeAndTypeAndStatusNot(
                 doctor.getId(), req.getAppointmentDate(), req.getAppointmentTime(),
-                AppointmentType.SCHEDULED_VISIT, AppointmentStatus.CANCELLED)) {
+                AppointmentType.CONSULTATION, AppointmentStatus.CANCELLED)) {
             log.warn("🟠 [CONFLICT] Slot {} on {} for Doctor ID: {} is already taken.", req.getAppointmentTime(), req.getAppointmentDate(), doctor.getId());
             throw new ConflictException("This slot was just booked, please choose another one");
         }
@@ -286,14 +288,14 @@ public class AppointmentService {
         appointment.setAppointmentDate(req.getAppointmentDate());
         appointment.setAppointmentTime(req.getAppointmentTime());
         appointment.setIsReserveSlot(false);
-        appointment.setType(AppointmentType.SCHEDULED_VISIT);
+        appointment.setType(AppointmentType.CONSULTATION);
         appointment.setVisitReason(reason);
         appointment.setEnteredSymptoms(reason);
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointment.setCreatedAt(java.time.LocalDateTime.now());
         appointment.setSubmittedAt(java.time.LocalDateTime.now());
         appointment.setEmergencyEnRoute(false);
-        appointment.setCurrentStage("WAITING");
+        appointment.setCurrentStage(ma.ensi.hmc.modules.appointments.model.AppointmentStage.WAITING);
 
         try {
             appointment = appointmentRepository.saveAndFlush(appointment);
@@ -437,10 +439,10 @@ public class AppointmentService {
                 .doctorGrade(a.getDoctor() != null && a.getDoctor().getGrade() != null ? a.getDoctor().getGrade().getLabel() : null)
                 .appointmentDate(a.getAppointmentDate())
                 .appointmentTime(a.getAppointmentTime())
-                .reason(a.getVisitReason())
                 .type(a.getType() != null ? a.getType().name() : null)
+                .reason(a.getVisitReason())
                 .status(a.getStatus() != null ? a.getStatus().name() : null)
-                .currentStage(a.getCurrentStage())
+                .currentStage(a.getCurrentStage() != null ? a.getCurrentStage().name() : null) // ✅ Fixed here using .name()
                 .emergencyEnRoute(a.getEmergencyEnRoute())
                 .bedId(a.getBed() == null ? null : a.getBed().getId())
                 .bedCode(a.getBed() == null ? null : a.getBed().getBedCode())
@@ -462,9 +464,8 @@ public class AppointmentService {
         Department department = departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
 
-        // ✅ VALIDATION RULE: 1 RDV ACTIF (URGENT) PAR DEPARTEMENT
         boolean hasActiveUrgentVisit = appointmentRepository.existsByPatient_IdAndDepartment_IdAndTypeAndStatusIn(
-                patient.getId(), department.getId(), AppointmentType.URGENCY_VISIT, ACTIVE_STATUSES);
+                patient.getId(), department.getId(), AppointmentType.CONSULTATION, ACTIVE_STATUSES);
 
         if (hasActiveUrgentVisit) {
             log.warn("🟠 [CONFLICT] Patient {} already has an active urgent visit in Dept {}", patient.getId(), department.getId());
@@ -477,7 +478,7 @@ public class AppointmentService {
         appointment.setVisitReason(visitReason);
         appointment.setEnteredSymptoms(enteredSymptoms);
         appointment.setStatus(AppointmentStatus.TRIAGE_PENDING);
-        appointment.setType(AppointmentType.URGENCY_VISIT);
+        appointment.setType(AppointmentType.CONSULTATION);
         appointment.setEmergencyEnRoute(emergencyEnRoute);
         
         SlotDateTime availableSlot = findNextAvailableUrgentSlot(department.getId());

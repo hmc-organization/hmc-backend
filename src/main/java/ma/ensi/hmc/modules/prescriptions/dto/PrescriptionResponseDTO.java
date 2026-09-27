@@ -13,6 +13,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class PrescriptionResponseDTO {
     private Long id;
+    private Long patientId;
+    private String patientName;
+    private String patientCin;
     private String medication;
     private String dosage;
     private String duration;

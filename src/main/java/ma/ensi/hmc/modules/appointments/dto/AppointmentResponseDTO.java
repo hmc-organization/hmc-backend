@@ -25,12 +25,11 @@ public class AppointmentResponseDTO {
     private String doctorGrade;
     private LocalDate appointmentDate;
     private LocalTime appointmentTime;
+    private String type;
     private String reason;
     private String status;
     private LocalDateTime createdAt;
 
-    // ✅ Added missing urgency flow tracking fields
-    private String type;
     private String currentStage;
     private Boolean emergencyEnRoute;
     private Long bedId;

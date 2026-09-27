@@ -16,7 +16,8 @@ public class NotificationPreference {
     private Long userId;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @MapsId
+    @JoinColumn(name = "user_id")
     private User user;
 
     @Builder.Default

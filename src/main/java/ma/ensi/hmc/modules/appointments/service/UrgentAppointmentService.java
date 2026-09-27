@@ -10,6 +10,7 @@ import ma.ensi.hmc.modules.appointments.dto.AppointmentResponseDTO;
 import ma.ensi.hmc.modules.appointments.dto.UrgentAppointmentRequest;
 import ma.ensi.hmc.modules.appointments.model.Appointment;
 import ma.ensi.hmc.modules.appointments.model.AppointmentDocument;
+import ma.ensi.hmc.modules.appointments.model.AppointmentStage;
 import ma.ensi.hmc.modules.appointments.model.AppointmentStatus;
 import ma.ensi.hmc.modules.appointments.model.AppointmentType;
 import ma.ensi.hmc.modules.appointments.repository.AppointmentDocumentRepository;
@@ -83,10 +84,9 @@ public class UrgentAppointmentService {
                     return new IllegalArgumentException("Department not found");
                 });
 
-        // ✅ VALIDATION RULE: 1 RDV ACTIF (URGENT) PAR DEPARTEMENT
         log.info("Checking for existing active urgent visits for patient ID: {} in department ID: {}", patient.getId(), department.getId());
         boolean hasActiveUrgentVisit = appointmentRepository.existsByPatient_IdAndDepartment_IdAndTypeAndStatusIn(
-                patient.getId(), department.getId(), AppointmentType.URGENCY_VISIT, ACTIVE_STATUSES);
+                patient.getId(), department.getId(), AppointmentType.CONSULTATION, ACTIVE_STATUSES);
 
         if (hasActiveUrgentVisit) {
             log.warn("🟠 [CONFLICT] Patient {} already has an active urgent visit in Dept {}", patient.getId(), department.getId());
@@ -96,26 +96,30 @@ public class UrgentAppointmentService {
         String symptoms = required(request.getEnteredSymptoms(), "enteredSymptoms");
         String reason = required(request.getVisitReason(), "visitReason");
 
-        log.info("🔵 Validation passed. Saving urgent appointment object...");
+        log.info("🔵 Validation passed. Saving urgent appointment object with null date/time for triage...");
         Appointment appointment = new Appointment();
         appointment.setPatient(patient);
         appointment.setDepartment(department);
-        appointment.setAppointmentDate(LocalDate.now());
-        appointment.setAppointmentTime(LocalTime.now().withNano(0));
+        
+        // ✅ Date and Time are set to null initially until AI triage / scheduler assigns a smart slot
+        appointment.setAppointmentDate(null);
+        appointment.setAppointmentTime(null);
+        
         appointment.setIsReserveSlot(false);
-        appointment.setType(AppointmentType.URGENCY_VISIT);
+        appointment.setType(AppointmentType.CONSULTATION);
         appointment.setVisitReason(reason);
         appointment.setEnteredSymptoms(symptoms);
-        appointment.setCurrentStage("WAITING");
+        appointment.setCurrentStage(AppointmentStage.WAITING);
         appointment.setCreatedAt(LocalDateTime.now());
         appointment.setSubmittedAt(LocalDateTime.now());
         appointment.setEmergencyEnRoute(request.isEmergencyEnRoute());
 
+        // ✅ If emergency en route, bypasses triage pending and goes to reception waiting queue
         appointment.setStatus(request.isEmergencyEnRoute()
                 ? AppointmentStatus.WAITING_RECEPTION : AppointmentStatus.TRIAGE_PENDING);
         
         appointment = appointmentRepository.saveAndFlush(appointment);
-        log.info("✅ Urgent appointment saved. ID: {}", appointment.getId());
+        log.info("✅ Urgent appointment saved with TRIAGE_PENDING status. ID: {}", appointment.getId());
 
         if (files != null && !files.isEmpty()) {
             log.info("Processing {} uploaded files...", files.size());
@@ -156,7 +160,7 @@ public class UrgentAppointmentService {
     public List<AppointmentResponseDTO> getReceptionQueue() {
         log.info("Fetching urgent appointments queue for reception.");
         return appointmentRepository.findByTypeAndStatusInOrderByCreatedAtAsc(
-                        AppointmentType.URGENCY_VISIT,
+                        AppointmentType.CONSULTATION,
                         List.of(AppointmentStatus.WAITING_RECEPTION, AppointmentStatus.TRIAGE_PENDING))
                 .stream()
                 .map(this::toResponse)
@@ -172,7 +176,7 @@ public class UrgentAppointmentService {
                     return new IllegalArgumentException("Appointment not found");
                 });
                 
-        if (appointment.getType() != AppointmentType.URGENCY_VISIT) {
+        if (appointment.getType() != AppointmentType.CONSULTATION) {
             log.error("Attempted to assign urgency bed to non-urgent appointment ID: {}", appointmentId);
             throw new IllegalArgumentException("Only urgent appointments can receive an urgency bed");
         }
@@ -213,13 +217,14 @@ public class UrgentAppointmentService {
         return toResponse(appointment);
     }
 
-    private String stageForRoom(String roomName) {
+    private AppointmentStage stageForRoom(String roomName) {
+        if (roomName == null) return AppointmentStage.IN_URGENCY_ROOM;
         UrgencyRoomName room = UrgencyRoomName.fromLabel(roomName);
         return switch (room) {
-            case SALLE_D_URGENCE -> "IN_URGENCY_ROOM";
-            case BLOC_OPERATOIRE -> "IN_SURGERY";
-            case REANIMATION -> "IN_ICU";
-            case SALLE_DE_SURVEILLANCE -> "IN_SURVEILLANCE";
+            case SALLE_D_URGENCE -> AppointmentStage.IN_URGENCY_ROOM;
+            case BLOC_OPERATOIRE -> AppointmentStage.IN_SURGERY;
+            case REANIMATION -> AppointmentStage.IN_ICU;
+            case SALLE_DE_SURVEILLANCE -> AppointmentStage.IN_SURVEILLANCE;
         };
     }
 
@@ -268,7 +273,7 @@ public class UrgentAppointmentService {
                 .reason(appointment.getVisitReason())
                 .type(appointment.getType() != null ? appointment.getType().name() : null)
                 .status(appointment.getStatus() != null ? appointment.getStatus().name() : null)
-                .currentStage(appointment.getCurrentStage())
+                .currentStage(appointment.getCurrentStage() != null ? appointment.getCurrentStage().name() : null)
                 .emergencyEnRoute(appointment.getEmergencyEnRoute())
                 .bedId(appointment.getBed() == null ? null : appointment.getBed().getId())
                 .bedCode(appointment.getBed() == null ? null : appointment.getBed().getBedCode())
