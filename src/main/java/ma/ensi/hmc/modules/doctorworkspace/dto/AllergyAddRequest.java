@@ -9,5 +9,5 @@ public class AllergyAddRequest {
     private String name;
 
     @NotBlank(message = "Severity is required")
-    private String severity; // e.g. "Grave", "Léger"
+    private String severity; // "MILD", "MODERATE", "SEVERE"
 }

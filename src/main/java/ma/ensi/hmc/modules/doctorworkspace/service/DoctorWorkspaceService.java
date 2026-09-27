@@ -370,6 +370,7 @@ public class DoctorWorkspaceService {
         followUp.setEnteredSymptoms(original.getEnteredSymptoms());
         followUp.setStatus(AppointmentStatus.CONFIRMED);
         followUp.setCreatedAt(LocalDateTime.now());
+        followUp.setSubmittedAt(LocalDateTime.now());
 
         return mapToAgendaDTO(appointmentRepository.save(followUp));
     }
