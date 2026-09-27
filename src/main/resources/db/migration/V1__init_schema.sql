@@ -164,8 +164,8 @@ CREATE TABLE appointments (
     CONSTRAINT fk_appointment_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE SET NULL,
     CONSTRAINT fk_appointment_bed FOREIGN KEY (bed_id) REFERENCES beds(id) ON DELETE SET NULL,
     CONSTRAINT chk_appointment_times CHECK (ended_at IS NULL OR started_at IS NULL OR ended_at >= started_at),
-    CONSTRAINT chk_appointment_status CHECK (status IN ('PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW')),
-    CONSTRAINT chk_appointment_type CHECK (type IN ('CONSULTATION', 'URGENT', 'SCHEDULED_VISIT','EMERGENCY')),
+    CONSTRAINT chk_appointment_status CHECK (status IN ('PENDING', 'TRIAGE_PENDING', 'WAITING_RECEPTION', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW', 'REJECTED', 'TRANSFER_REQUIRED', 'WAITLIST')),
+    CONSTRAINT chk_appointment_type CHECK (type IN ('CONSULTATION', 'FOLLOW_UP', 'EMERGENCY')),
     CONSTRAINT chk_appointment_stage CHECK (current_stage IN
         ('WAITING', 'IN_URGENCY_ROOM', 'IN_SURGERY', 'IN_ICU', 'IN_SURVEILLANCE', 'DISCHARGED', 'DECEASED'))
 );
@@ -214,7 +214,7 @@ CREATE TABLE ai_triage (
     CONSTRAINT fk_triage_appointment FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE,
     
     CONSTRAINT chk_ai_triage_score CHECK (urgency_score BETWEEN 0 AND 100),
-    CONSTRAINT chk_ai_triage_priority CHECK (priority_level IN ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'Urgent', 'URGENT', 'Critical')),
+    CONSTRAINT chk_ai_triage_priority CHECK (priority_level IN ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'Urgent', 'URGENT', 'Critical', 'Standard', 'STANDARD')),
     CONSTRAINT chk_ai_triage_status CHECK (triage_status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVIEW_REQUIRED'))
 );
 
@@ -485,25 +485,25 @@ INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date
 -- 7.6 TEST SEED: 3amar l-calendrier d lyoma w gheda (Cardiology - Dept ID 1) bash n-testiw l-allocation intelligente
 -- ==============================================================================
 INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status) VALUES
-(6, 1, 13, CURRENT_DATE, '09:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(7, 1, 13, CURRENT_DATE, '09:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(8, 1, 13, CURRENT_DATE, '10:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(6, 1, 13, CURRENT_DATE, '10:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(7, 1, 13, CURRENT_DATE, '11:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(8, 1, 13, CURRENT_DATE, '11:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(6, 1, 13, CURRENT_DATE, '14:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(7, 1, 13, CURRENT_DATE, '14:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(8, 1, 13, CURRENT_DATE, '15:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(6, 1, 13, CURRENT_DATE, '15:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(7, 1, 13, CURRENT_DATE, '16:00:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
-(8, 1, 13, CURRENT_DATE, '16:30:00', 'SCHEDULED_VISIT', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED');
+(6, 1, 13, CURRENT_DATE, '09:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE, '09:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(8, 1, 13, CURRENT_DATE, '10:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(6, 1, 13, CURRENT_DATE, '10:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE, '11:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(8, 1, 13, CURRENT_DATE, '11:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(6, 1, 13, CURRENT_DATE, '14:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE, '14:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(8, 1, 13, CURRENT_DATE, '15:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(6, 1, 13, CURRENT_DATE, '15:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(7, 1, 13, CURRENT_DATE, '16:00:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED'),
+(8, 1, 13, CURRENT_DATE, '16:30:00', 'CONSULTATION', 'Test Busy Slot', 'Busy slot today', 'CONFIRMED');
 
 -- N-3mro n-nss d l-créneaux d gheda (CURRENT_DATE + 1) b-la t-krar
 INSERT INTO appointments (patient_id, department_id, doctor_id, appointment_date, appointment_time, type, visit_reason, entered_symptoms, status) VALUES
-(6, 1, 14, CURRENT_DATE + 1, '09:00:00', 'SCHEDULED_VISIT', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
-(7, 1, 14, CURRENT_DATE + 1, '09:30:00', 'SCHEDULED_VISIT', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
-(8, 1, 14, CURRENT_DATE + 1, '10:00:00', 'SCHEDULED_VISIT', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
-(6, 1, 14, CURRENT_DATE + 1, '10:30:00', 'SCHEDULED_VISIT', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED');
+(6, 1, 14, CURRENT_DATE + 1, '09:00:00', 'CONSULTATION', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
+(7, 1, 14, CURRENT_DATE + 1, '09:30:00', 'CONSULTATION', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
+(8, 1, 14, CURRENT_DATE + 1, '10:00:00', 'CONSULTATION', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED'),
+(6, 1, 14, CURRENT_DATE + 1, '10:30:00', 'CONSULTATION', 'Busy morning', 'Busy slot tomorrow', 'CONFIRMED');
 
 -- ==============================================================================
 -- 8. AI TRIAGE

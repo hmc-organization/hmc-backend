@@ -38,6 +38,7 @@ public class Appointment {
     @JoinColumn(name = "bed_id")
     private Bed bed;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "current_stage")
     private AppointmentStage currentStage = AppointmentStage.WAITING;
 

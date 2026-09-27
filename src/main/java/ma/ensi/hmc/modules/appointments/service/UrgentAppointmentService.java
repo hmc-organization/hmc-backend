@@ -96,26 +96,30 @@ public class UrgentAppointmentService {
         String symptoms = required(request.getEnteredSymptoms(), "enteredSymptoms");
         String reason = required(request.getVisitReason(), "visitReason");
 
-        log.info("🔵 Validation passed. Saving urgent appointment object...");
+        log.info("🔵 Validation passed. Saving urgent appointment object with null date/time for triage...");
         Appointment appointment = new Appointment();
         appointment.setPatient(patient);
         appointment.setDepartment(department);
-        appointment.setAppointmentDate(LocalDate.now());
-        appointment.setAppointmentTime(LocalTime.now().withNano(0));
+        
+        // ✅ Date and Time are set to null initially until AI triage / scheduler assigns a smart slot
+        appointment.setAppointmentDate(null);
+        appointment.setAppointmentTime(null);
+        
         appointment.setIsReserveSlot(false);
         appointment.setType(AppointmentType.CONSULTATION);
         appointment.setVisitReason(reason);
         appointment.setEnteredSymptoms(symptoms);
-        appointment.setCurrentStage(AppointmentStage.WAITING); // ✅ Fixed Enum
+        appointment.setCurrentStage(AppointmentStage.WAITING);
         appointment.setCreatedAt(LocalDateTime.now());
         appointment.setSubmittedAt(LocalDateTime.now());
         appointment.setEmergencyEnRoute(request.isEmergencyEnRoute());
 
+        // ✅ If emergency en route, bypasses triage pending and goes to reception waiting queue
         appointment.setStatus(request.isEmergencyEnRoute()
                 ? AppointmentStatus.WAITING_RECEPTION : AppointmentStatus.TRIAGE_PENDING);
         
         appointment = appointmentRepository.saveAndFlush(appointment);
-        log.info("✅ Urgent appointment saved. ID: {}", appointment.getId());
+        log.info("✅ Urgent appointment saved with TRIAGE_PENDING status. ID: {}", appointment.getId());
 
         if (files != null && !files.isEmpty()) {
             log.info("Processing {} uploaded files...", files.size());
@@ -196,7 +200,7 @@ public class UrgentAppointmentService {
         }
 
         appointment.setBed(bed);
-        appointment.setCurrentStage(stageForRoom(bed.getRoom().getName())); // ✅ Fixed Enum
+        appointment.setCurrentStage(stageForRoom(bed.getRoom().getName()));
         appointment.setStatus(AppointmentStatus.IN_PROGRESS);
         appointment.setAssignedAt(LocalDateTime.now());
         bed.setStatus(BedStatus.OCCUPIED);
@@ -269,7 +273,7 @@ public class UrgentAppointmentService {
                 .reason(appointment.getVisitReason())
                 .type(appointment.getType() != null ? appointment.getType().name() : null)
                 .status(appointment.getStatus() != null ? appointment.getStatus().name() : null)
-                .currentStage(appointment.getCurrentStage() != null ? appointment.getCurrentStage().name() : null) // ✅ Fixed with .name()
+                .currentStage(appointment.getCurrentStage() != null ? appointment.getCurrentStage().name() : null)
                 .emergencyEnRoute(appointment.getEmergencyEnRoute())
                 .bedId(appointment.getBed() == null ? null : appointment.getBed().getId())
                 .bedCode(appointment.getBed() == null ? null : appointment.getBed().getBedCode())

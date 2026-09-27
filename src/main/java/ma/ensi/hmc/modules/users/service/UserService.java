@@ -160,15 +160,16 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(rawPassword));
         user.setProfileImageUrl(dto.getProfileImageUrl());
 
-        User savedUser = userRepository.save(user);
+        User savedUser = userRepository.saveAndFlush(user);
 
+        // ✅ NotificationPreference with @MapsId
         NotificationPreference defaultPrefs = NotificationPreference.builder()
-                .userId(savedUser.getId())
+                .user(savedUser)
                 .inAppEnabled(true)
                 .smsEnabled(true)
                 .emailEnabled(false)
                 .build();
-        defaultPrefs.setUser(savedUser);
+        
         notificationPreferenceRepository.save(defaultPrefs);
 
         if (savedUser instanceof Doctor savedDoctor && savedDoctor.getDepartment() != null) {
