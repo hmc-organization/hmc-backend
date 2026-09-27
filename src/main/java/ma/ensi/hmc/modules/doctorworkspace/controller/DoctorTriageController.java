@@ -17,7 +17,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/doctor/triage-queue")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${app.frontend-url}")
 @RequiredArgsConstructor
 @Tag(name = "AI Triage Queue", description = "Emergency patients waiting for an urgency score/priority assessment")
 @PreAuthorize("isAuthenticated() and hasAuthority('DOCTOR')")

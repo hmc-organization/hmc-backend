@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/doctor/workload")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${app.frontend-url}")
 @RequiredArgsConstructor
 @Tag(name = "Doctor Workload", description = "'My Workload' — consultation volume & capacity analytics for the authenticated doctor")
 @PreAuthorize("isAuthenticated() and hasAuthority('DOCTOR')")
