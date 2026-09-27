@@ -293,7 +293,7 @@ CREATE TABLE patient_allergies (
     CONSTRAINT fk_pat_allergy_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     CONSTRAINT fk_pat_allergy_allergy FOREIGN KEY (allergy_id) REFERENCES allergies(id) ON DELETE CASCADE,
     
-    CONSTRAINT chk_allergy_severity CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL'))
+    CONSTRAINT chk_allergy_severity CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'MILD', 'MODERATE', 'SEVERE'))
 );
 
 CREATE TABLE prescriptions (
