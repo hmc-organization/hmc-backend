@@ -1,5 +1,6 @@
 package ma.ensi.hmc.core.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import ma.ensi.hmc.modules.users.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
@@ -24,13 +25,31 @@ public class ApplicationConfig {
     private final UserRepository userRepository;
 
     @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper();
+    }
+
+    @Bean
     public UserDetailsService userDetailsService() {
-        return username -> {
-            ma.ensi.hmc.modules.users.model.User user = userRepository.findByEmail(username)
-                    .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return identifier -> {
+            ma.ensi.hmc.modules.users.model.User user;
+
+            if (identifier.contains("@")) {
+                user = userRepository.findByEmail(identifier)
+                        .orElseThrow(() -> new UsernameNotFoundException("User not found by email: " + identifier));
+            } else {
+                try {
+                    Long id = Long.valueOf(identifier);
+                    user = userRepository.findById(id)
+                            .orElseThrow(() -> new UsernameNotFoundException("User not found by ID: " + id));
+                } catch (NumberFormatException e) {
+                    throw new UsernameNotFoundException("Invalid identifier format: " + identifier);
+                }
+            }
+
             return new org.springframework.security.core.userdetails.User(
-                    user.getEmail(),
-                    user.getPassword(),
+                    user.getEmail() != null ? user.getEmail() : user.getId().toString(),
+                    user.getPassword() != null ? user.getPassword() : "",
                     Collections.singletonList(new SimpleGrantedAuthority(user.getRole().name()))
             );
         };

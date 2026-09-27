@@ -20,6 +20,8 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+    out-of-order: true
+    validate-on-migrate: false
 
   mail:
     host: smtp.gmail.com
@@ -35,3 +37,50 @@ spring:
 
 server:
   port: 8080
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  backend-url: ${BACKEND_URL:http://localhost:8080}
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${OLLAMA_MODEL:biomistral}
+    timeout-minutes: 5
+  google-client-id: ${GOOGLE_CLIENT_ID:GOOGLE_CLIENT_ID.apps.googleusercontent.com}
+  cloudinary-logo-url: ${CLOUDINARY_LOGO_URL:https://res.cloudinary.com/demo/image/upload/v1/hmc-logo.png}
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:your_cloud_name_here}
+    api-key: ${CLOUDINARY_API_KEY:your_api_key_here}
+    api-secret: ${CLOUDINARY_API_SECRET:your_api_secret_here}
+  security:
+    max-failed-attempts: ${SECURITY_MAX_FAILED_ATTEMPTS:your_max_failed_attempts_here}
+    lockout-duration-hours: ${SECURITY_LOCKOUT_DURATION_HOURS:your_lockout_duration_hours_here}
+    rate-limit-requests: ${SECURITY_RATE_LIMIT_REQUESTS:your_rate_limit_requests_here}
+    rate-limit-duration-hours: ${SECURITY_RATE_LIMIT_DURATION_HOURS:your_rate_limit_duration_hours_here}
+
+jwt:
+  secret: ${JWT_SECRET:your_jwt_secret_here}
+  expiration: ${JWT_EXPIRATION:your_jwt_expiration_in_milliseconds_here}
+
+# ==========================================
+# NOTIFICATION APIS (SMS)
+# ==========================================
+vonage:
+  api-key: ${VONAGE_API_KEY:your_api_key_here}
+  api-secret: ${VONAGE_API_SECRET:your_api_secret_here}
+
+# ==========================================
+# LOGGING (Fichier)
+# ==========================================
+logging:
+  file:
+    name: logs/hmc-backend.log
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+  level:
+    root: INFO
+    ma.ensi.hmc: INFO

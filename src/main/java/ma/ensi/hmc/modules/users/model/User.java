@@ -3,6 +3,8 @@ package ma.ensi.hmc.modules.users.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "users")
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -20,7 +22,7 @@ public class User {
     @Column(nullable = false)
     private String lastName;
 
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String email;
 
     @Column(unique = true)
@@ -28,6 +30,18 @@ public class User {
 
     @Column(nullable = false)
     private String password;
+
+    @Column(name = "auth_provider")
+    private String authProvider = "LOCAL";
+
+    @Column(name = "profile_image_url")
+    private String profileImageUrl;
+
+    @Column(name = "is_2fa_enabled")
+    private Boolean is2faEnabled = false;
+
+    @Column(name = "two_factor_secret")
+    private String twoFactorSecret;
 
     @Enumerated(EnumType.STRING)
     private Role role;
@@ -37,5 +51,11 @@ public class User {
 
     private String resetPasswordToken;
 
-    private java.time.LocalDateTime tokenExpirationDate;
+    private LocalDateTime tokenExpirationDate;
+
+    @Column(name = "failed_login_attempts")
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "account_locked_until")
+    private LocalDateTime accountLockedUntil;
 }
