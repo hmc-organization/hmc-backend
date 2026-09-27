@@ -18,7 +18,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/doctor/patients/{patientId}/documents")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${app.frontend-url}")
 @RequiredArgsConstructor
 @Tag(name = "Patient Documents", description = "Documents attached to a patient's chart (lab results, scans, ...)")
 @PreAuthorize("isAuthenticated() and hasAuthority('DOCTOR')")
